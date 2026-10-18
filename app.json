@@ -1,23 +1,25 @@
 {
   "expo": {
-    "name": "veterinary-clinic-mobile",
-    "slug": "veterinary-clinic-mobile",
+    "name": "VetCare",
+    "slug": "vetcare-owner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "veterinaryclinicmobile",
-    "userInterfaceStyle": "automatic",
+    "scheme": "vetcare",
+    "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.vetcare.owner"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0d9488",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.vetcare.owner"
     },
     "web": {
       "output": "server",
@@ -28,15 +30,48 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0d9488",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#0d9488",
+          "defaultChannel": "default"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "VetCare cần truy cập ảnh để bạn gửi ảnh triệu chứng và ảnh trong tin nhắn.",
+          "cameraPermission": "VetCare cần camera để chụp ảnh triệu chứng của bé."
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "VetCare cần camera để gọi video với bác sĩ.",
+          "microphonePermission": "VetCare cần micro để gọi điện với bác sĩ."
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6a931c84-9fdd-4e17-b4cf-0d2e53118b09"
+      }
+    },
+    "owner": "khanhtong12345"
   }
 }

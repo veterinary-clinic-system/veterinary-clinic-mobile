@@ -1,56 +1,67 @@
-# Welcome to your Expo app 👋
+# VetCare — app chủ nuôi (Expo)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Expo SDK 58** · React Native 0.88 · React 19.3 · Expo Router (thư mục route `src/app/`).
+Kế hoạch và tiến độ: [`docs/plan/phase-12-mobile-expo.md`](../docs/plan/phase-12-mobile-expo.md).
 
-## Get started
+App chỉ dành cho tài khoản `PET_OWNER`; nhân viên dùng bản web/PWA (`veterinary-clinic-web`).
 
-1. Install dependencies
+| Tab | Nội dung | Tương ứng trên web |
+|---|---|---|
+| Thú cưng | Danh sách bé, hồ sơ 5 tab (tổng quan, lịch sử khám, sức khỏe, lịch hẹn, tài liệu) | `/my/pets`, `/my/pets/:id` |
+| Lịch hẹn | Sắp tới / đã khám / đã huỷ, chi tiết, huỷ lịch, đặt lịch 7 bước (kèm QR SePay) | `/my/appointments`, `/booking` |
+| Tin nhắn | Hội thoại realtime, gửi ảnh, đã xem, gọi thoại/video WebRTC | `/my/messages` |
+| Trợ lý | Chat AI: đánh giá sơ bộ, đặt lịch tự động, tra lịch tiêm/tái khám | `/chat` |
+| Tài khoản | Hồ sơ, đổi mật khẩu, chi nhánh/bác sĩ/dịch vụ, đăng xuất | trang công khai |
+
+## Chạy khi phát triển
+
+App dùng **development build** (không chạy được trong Expo Go: cần `react-native-webrtc` và push).
+
+1. Bật hạ tầng + API (`veterinary-clinic-backend`, cổng 3010).
+2. Cài dev build lên máy ảo/điện thoại (bước 3 bên dưới, chỉ làm lại khi đổi phần native).
+3. Bật Metro:
 
    ```bash
-   npm install
+   npx expo start --dev-client
    ```
 
-2. Start the app
+   **Đừng đặt `CI=1`** — Metro ở chế độ CI không theo dõi file, sửa code không có tác dụng.
+   Thêm package native rồi build lại thì chạy kèm `--clear` (Metro cũ không thấy file mới).
 
-   ```bash
-   npx expo start
-   ```
+API: máy ảo Android gọi máy thật qua `http://10.0.2.2:3010/api/v1` (mặc định trong
+`eas.json` và `src/config.ts`). Điện thoại thật: đặt `EXPO_PUBLIC_API_BASE_URL` trong
+`.env.local` (IP LAN của máy, hoặc tunnel) rồi chạy lại Metro.
 
-In the output, you'll find options to open the app in a
+**Android 17 (API 37):** app phải có quyền mạng cục bộ (`ACCESS_LOCAL_NETWORK`, nhóm "Thiết
+bị ở gần") mới gọi được địa chỉ nội bộ như `10.0.2.2`/IP LAN. Dev launcher hỏi quyền này lúc mở;
+từ chối thì mọi request tới Metro/API timeout. Cấp lại: `adb shell pm grant com.vetcare.owner
+android.permission.ACCESS_LOCAL_NETWORK`. API công khai (production) không bị ảnh hưởng.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Build
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Build chạy trên **EAS (cloud)** — build cục bộ trên Windows hỏng vì giới hạn đường dẫn 260 ký tự.
 
 ```bash
-npm run reset-project
+npx eas-cli@latest build --platform android --profile development
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+- Dự án EAS `@khanhtong12345/vetcare-owner`; keystore và khóa FCM V1 nằm trong EAS credentials.
+- `google-services.json` bị gitignore → đi qua EAS file env `GOOGLE_SERVICES_JSON`
+  (môi trường development), đọc ở `app.config.js`.
 
-### Other setup steps
+## Cổng kiểm tra
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx tsc --noEmit && npx expo lint && npx expo-doctor
+```
 
-## Learn more
+## Cấu trúc
 
-To learn more about developing your project with Expo, look at the following resources:
+- `src/app/` — route (Expo Router): `(auth)`, `(tabs)`, các màn chi tiết.
+- `src/api/` — chép từ `veterinary-clinic-web/src/api` (đầu mỗi file ghi nguồn; đồng bộ tay).
+- `src/types/` — chép nguyên `enums.ts`, `models.ts` của web.
+- `src/auth/`, `src/messaging/`, `src/calls/`, `src/push/`, `src/booking/` — logic theo tính năng.
+- `src/ui/` — token màu, nút, ô nhập, thẻ, trạng thái rỗng/lỗi, `KeyboardScreen`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Android 15+ vẽ tràn viền nên cửa sổ không tự co khi bàn phím mở: màn có ô nhập phải bọc trong
+`KeyboardScreen` (hoặc `KeyboardAvoidingView behavior="padding"` trong `Modal`).
