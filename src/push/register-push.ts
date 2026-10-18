@@ -1,17 +1,36 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
+import { AppState, Platform } from 'react-native';
+
+/** Push of an incoming call (backend sends `data.kind = 'call'` on the 'calls' channel). */
+export function isCallNotification(n: Notifications.Notification): boolean {
+  return n.request.content.data?.kind === 'call';
+}
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    // App open: the full-screen call UI is already ringing, a banner on top is just noise.
+    const hide = isCallNotification(notification) && AppState.currentState === 'active';
+    return {
+      shouldShowBanner: !hide,
+      shouldShowList: !hide,
+      shouldPlaySound: !hide,
+      shouldSetBadge: false,
+    };
+  },
 });
+
+/** Removes ringing-call notifications once the call was answered, declined or ended. */
+export async function dismissCallNotifications(): Promise<void> {
+  const presented = await Notifications.getPresentedNotificationsAsync();
+  await Promise.all(
+    presented
+      .filter(isCallNotification)
+      .map((n) => Notifications.dismissNotificationAsync(n.request.identifier)),
+  );
+}
 
 export type PushRegistration =
   | { ok: true; token: string }
@@ -27,6 +46,14 @@ export async function registerForPush(): Promise<PushRegistration> {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Thông báo chung',
       importance: AndroidImportance.HIGH,
+    });
+    // Incoming calls while the app is closed ring through this channel (T9).
+    await Notifications.setNotificationChannelAsync('calls', {
+      name: 'Cuộc gọi đến',
+      importance: AndroidImportance.MAX,
+      vibrationPattern: [0, 800, 600, 800, 600, 800],
+      lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+      bypassDnd: false,
     });
   }
 

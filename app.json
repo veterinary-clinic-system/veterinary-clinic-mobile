@@ -8,7 +8,6 @@
     "scheme": "vetcare",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.vetcare.owner"
     },
     "android": {
@@ -32,7 +31,7 @@
         {
           "backgroundColor": "#0d9488",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120
         }
       ],
       "expo-secure-store",
@@ -40,7 +39,8 @@
         "expo-notifications",
         {
           "color": "#0d9488",
-          "defaultChannel": "default"
+          "defaultChannel": "default",
+          "icon": "./assets/images/notification-icon.png"
         }
       ],
       [

@@ -16,6 +16,7 @@ import type { Socket } from 'socket.io-client';
 
 import { CallMedia, CallStatus, messagingApi, RtcIceServer } from '@/api/messaging.api';
 import { emitWithAck } from '@/api/messaging-socket';
+import { dismissCallNotifications } from '@/push/register-push';
 import { CallContext, CallContextValue } from './call-context';
 import { CallOverlay } from './CallOverlay';
 import {
@@ -77,6 +78,7 @@ export function CallProvider({ socket, children }: { socket: Socket | null; chil
   const endedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stopAudio = useCallback(() => {
+    void dismissCallNotifications().catch(() => undefined);
     InCallManager.stopRingtone();
     InCallManager.stopRingback();
     InCallManager.stop();
@@ -297,6 +299,7 @@ export function CallProvider({ socket, children }: { socket: Socket | null; chil
     const current = stateRef.current;
     if (current.phase !== 'incoming' || !current.callId) return;
     InCallManager.stopRingtone();
+    void dismissCallNotifications().catch(() => undefined);
     patch({ phase: 'connecting', speakerOn: current.media === 'VIDEO' });
 
     const local = await acquireMedia(current.media);

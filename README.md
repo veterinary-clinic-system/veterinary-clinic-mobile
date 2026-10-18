@@ -49,6 +49,29 @@ npx eas-cli@latest build --platform android --profile development
 - `google-services.json` bị gitignore → đi qua EAS file env `GOOGLE_SERVICES_JSON`
   (môi trường development), đọc ở `app.config.js`.
 
+### Bản phát hành (preview APK / production AAB)
+
+Bản phát hành gọi API thật, không phải `10.0.2.2`. Mỗi môi trường EAS cần hai biến (bản dev chỉ
+có ở môi trường `development`):
+
+```bash
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_API_BASE_URL --value https://<máy-chủ>/api/v1 --visibility plaintext
+```
+```bash
+npx eas-cli@latest env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret
+```
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+Thay `preview` bằng `production` cho bản lên Google Play. API phải là HTTPS công khai (Android
+chặn HTTP thường và địa chỉ nội bộ trong bản phát hành).
+
+## Cuộc gọi khi app đang đóng
+
+Backend đổ chuông qua push kênh `calls` (45 s) cho chủ nuôi có máy đã đăng ký; bấm thông báo mở
+app và máy chủ gửi lại lời mời. Chưa có màn hình gọi trên màn khoá (cần `react-native-callkeep`).
+
 ## Cổng kiểm tra
 
 ```bash
