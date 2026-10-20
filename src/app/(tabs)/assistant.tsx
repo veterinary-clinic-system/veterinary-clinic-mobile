@@ -1,7 +1,7 @@
 // AI assistant chat - mirrors veterinary-clinic-web/src/zones/public/pages/ChatPage.tsx,
 // including the booking confirmation card (draft round-trip).
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -123,6 +123,11 @@ function BookingCard({ booking, notifications }: { booking: AiChatBooking; notif
       <Text style={styles.small}>
         Dịch vụ: <Text style={styles.bold}>{booking.serviceName}</Text>
       </Text>
+      {booking.doctorName ? (
+        <Text style={styles.small}>
+          Bác sĩ khám: <Text style={styles.bold}>{booking.doctorName}</Text>
+        </Text>
+      ) : null}
       <Text style={styles.small}>
         Mã lịch hẹn: <Text style={styles.bold}>#{booking.code}</Text>
       </Text>
@@ -156,6 +161,7 @@ export default function AssistantScreen() {
   const [error, setError] = useState<string | null>(null);
   const list = useRef<FlatList<DisplayMessage>>(null);
 
+  const queryClient = useQueryClient();
   const mutation = useMutation({ mutationFn: aiChatApi.send });
   const busy = mutation.isPending || uploading;
 
@@ -245,6 +251,12 @@ export default function AssistantScreen() {
         onSuccess: (response) => {
           setSessionId(response.sessionId);
           setDraft(response.draft);
+          if (response.booking) {
+            // Trợ lý vừa tạo lịch (và có thể cả hồ sơ bé mới): danh sách lịch/bé đang cache phải
+            // tải lại, nếu không khách mở "Lịch hẹn" sẽ không thấy lịch vừa đặt.
+            void queryClient.invalidateQueries({ queryKey: ['appointments'] });
+            void queryClient.invalidateQueries({ queryKey: ['pets', 'mine'] });
+          }
           setMessages((prev) => [...prev, { id: nextId(), role: 'assistant', content: response.reply, response }]);
         },
         onError: (e) => setError(describeError(e, 'Không gửi được tin nhắn. Vui lòng thử lại.')),

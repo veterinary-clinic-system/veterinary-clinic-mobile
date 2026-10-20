@@ -25,7 +25,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { useCall } from '@/calls/call-context';
 import { describeError } from '@/lib/errors';
 import { formatDayDivider, formatMessageTime } from '@/messaging/format';
-import { appendMessageToCache } from '@/messaging/shared';
+import { appendMessageToCache, newestFirstMessages } from '@/messaging/shared';
 import { colors, ErrorState, Loading, radius, space, KeyboardScreen } from '@/ui';
 
 const dayKey = (value: string) => new Date(value).toDateString();
@@ -52,7 +52,7 @@ export default function ThreadScreen() {
   });
 
   // Newest first for the inverted list.
-  const newestFirst = useMemo(() => (messages.data ? messages.data.pages.flat().slice().reverse() : []), [messages.data]);
+  const newestFirst = useMemo(() => (messages.data ? newestFirstMessages(messages.data.pages) : []), [messages.data]);
   const ordered = useMemo(() => newestFirst.slice().reverse(), [newestFirst]);
 
   // Mark read while the thread is open and the app is in the foreground.

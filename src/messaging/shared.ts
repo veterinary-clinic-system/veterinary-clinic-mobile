@@ -11,6 +11,15 @@ export const MESSAGEABLE_APPOINTMENT_STATUSES: AppointmentStatus[] = [
   AppointmentStatus.COMPLETED,
 ];
 
+/**
+ * Newest-first list for the inverted thread. Pages come newest batch first, each page
+ * oldest-to-newest, so reverse each page in place - reversing the flattened list would
+ * drop older pages BELOW the latest messages once a thread passes one page.
+ */
+export function newestFirstMessages(pages: ChatMessage[][]): ChatMessage[] {
+  return pages.flatMap((page) => page.slice().reverse());
+}
+
 /** Adds a message to the newest page of a cached thread (deduplicated by id). */
 export function appendMessageToCache(
   data: InfiniteData<ChatMessage[]> | undefined,
