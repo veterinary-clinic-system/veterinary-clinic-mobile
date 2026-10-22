@@ -2,13 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { accountApi, accountKeys } from '@/api/account.api';
 import { useAuth } from '@/auth/AuthProvider';
 import { Avatar } from '@/components/Avatar';
 import { useInboxUnread } from '@/inbox/use-inbox-unread';
 import { Card, colors, space } from '@/ui';
+import { IncomingCall } from '../../../modules/incoming-call';
 
 function Row({
   icon,
@@ -41,6 +43,16 @@ export default function AccountScreen() {
   const { user, logout } = useAuth();
   const me = useQuery({ queryKey: accountKeys.me, queryFn: accountApi.me });
   const unread = useInboxUnread();
+  // Android 14+: không có quyền này thì cuộc gọi đến chỉ hiện như thông báo thường.
+  const [fullScreenAllowed, setFullScreenAllowed] = useState(
+    () => IncomingCall?.canUseFullScreenIntent() ?? true,
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (status) => {
+      if (status === 'active') setFullScreenAllowed(IncomingCall?.canUseFullScreenIntent() ?? true);
+    });
+    return () => sub.remove();
+  }, []);
   const name = me.data?.fullName ?? user?.phone ?? '';
 
   const confirmLogout = () =>
@@ -62,6 +74,16 @@ export default function AccountScreen() {
           <Ionicons name="create-outline" size={22} color={colors.primaryDark} />
         </Card>
       </Pressable>
+
+      {!fullScreenAllowed ? (
+        <Card style={styles.group}>
+          <Row
+            icon="call-outline"
+            label="Cho phép hiện cuộc gọi đến trên màn khoá"
+            onPress={() => IncomingCall?.openFullScreenIntentSettings()}
+          />
+        </Card>
+      ) : null}
 
       <Card style={styles.group}>
         <Row icon="notifications-outline" label="Thông báo" badge={unread} onPress={() => router.push('/notifications')} />

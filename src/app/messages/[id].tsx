@@ -5,7 +5,7 @@ import { InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient }
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -31,11 +31,19 @@ import { colors, ErrorState, Loading, radius, space, KeyboardScreen } from '@/ui
 const dayKey = (value: string) => new Date(value).toDateString();
 
 export default function ThreadScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, answerCall } = useLocalSearchParams<{ id: string; answerCall?: string }>();
   const { user } = useAuth();
   const myUserId = user?.sub ?? '';
   const queryClient = useQueryClient();
   const call = useCall();
+
+  // Mở từ nút "Nghe" trên thông báo cuộc gọi (vetcare://messages/<id>?answerCall=<callId>).
+  const answered = useRef<string | null>(null);
+  useEffect(() => {
+    if (!answerCall || !call || answered.current === answerCall) return;
+    answered.current = answerCall;
+    call.answerWhenRinging(answerCall);
+  }, [answerCall, call]);
   const [draft, setDraft] = useState('');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);

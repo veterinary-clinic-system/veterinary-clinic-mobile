@@ -17,6 +17,7 @@ import type { Socket } from 'socket.io-client';
 import { CallMedia, CallStatus, messagingApi, RtcIceServer } from '@/api/messaging.api';
 import { emitWithAck } from '@/api/messaging-socket';
 import { dismissCallNotifications } from '@/push/register-push';
+import { IncomingCall } from '../../modules/incoming-call';
 import { CallContext, CallContextValue } from './call-context';
 import { CallOverlay } from './CallOverlay';
 import {
@@ -79,6 +80,7 @@ export function CallProvider({ socket, children }: { socket: Socket | null; chil
 
   const stopAudio = useCallback(() => {
     void dismissCallNotifications().catch(() => undefined);
+    IncomingCall?.dismiss(null);
     InCallManager.stopRingtone();
     InCallManager.stopRingback();
     InCallManager.stop();
@@ -319,6 +321,28 @@ export function CallProvider({ socket, children }: { socket: Socket | null; chil
     if (!ack.ok) showEnded(ack.error ?? 'Cuộc gọi đã kết thúc.');
   }, [createPeer, patch, phaseNow, showEnded, startInCallAudio]);
 
+  // Nghe máy từ thông báo: lời mời tới qua socket ngay sau khi app mở.
+  const pendingAnswer = useRef<string | null>(null);
+  const answerWhenRinging = useCallback(
+    (callId: string) => {
+      const current = stateRef.current;
+      if (current.phase === 'incoming' && current.callId === callId) {
+        void accept();
+        return;
+      }
+      pendingAnswer.current = callId;
+    },
+    [accept],
+  );
+  useEffect(() => {
+    if (state.phase === 'incoming' && state.callId && state.callId === pendingAnswer.current) {
+      pendingAnswer.current = null;
+      void accept();
+    }
+    // Hết cuộc gọi: app thôi hiện trên màn khoá (được bật khi mở từ thông báo cuộc gọi).
+    if (state.phase === 'idle') IncomingCall?.setShowWhenLocked(false);
+  }, [state.phase, state.callId, accept]);
+
   const reject = useCallback(() => {
     const current = stateRef.current;
     if (!current.callId) return;
@@ -374,11 +398,26 @@ export function CallProvider({ socket, children }: { socket: Socket | null; chil
             toggleCam,
             toggleSpeaker,
             switchCamera,
+            answerWhenRinging,
             localStream,
             remoteStream,
           }
         : null,
-    [socket, state, startCall, accept, reject, hangUp, toggleMic, toggleCam, toggleSpeaker, switchCamera, localStream, remoteStream],
+    [
+      socket,
+      state,
+      startCall,
+      accept,
+      reject,
+      hangUp,
+      toggleMic,
+      toggleCam,
+      toggleSpeaker,
+      switchCamera,
+      answerWhenRinging,
+      localStream,
+      remoteStream,
+    ],
   );
 
   return (

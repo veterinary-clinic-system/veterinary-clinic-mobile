@@ -13,6 +13,8 @@ export interface CallContextValue {
   toggleCam: () => void;
   toggleSpeaker: () => void;
   switchCamera: () => void;
+  /** Nút "Nghe" trên thông báo: tự nhận cuộc gọi này khi lời mời tới (hoặc ngay nếu đang đổ chuông). */
+  answerWhenRinging: (callId: string) => void;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
 }

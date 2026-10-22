@@ -11,7 +11,7 @@ App chỉ dành cho tài khoản `PET_OWNER`; nhân viên dùng bản web/PWA (`
 | Lịch hẹn | Sắp tới / đã khám / đã huỷ, chi tiết, huỷ lịch, đặt lịch 7 bước (kèm QR SePay) | `/my/appointments`, `/booking` |
 | Tin nhắn | Hội thoại realtime, gửi ảnh, đã xem, gọi thoại/video WebRTC | `/my/messages` |
 | Trợ lý | Chat AI: đánh giá sơ bộ, đặt lịch tự động, tra lịch tiêm/tái khám | `/chat` |
-| Tài khoản | Hồ sơ, đổi mật khẩu, chi nhánh/bác sĩ/dịch vụ, đăng xuất | trang công khai |
+| Tài khoản | Thông tin cá nhân, đổi mật khẩu, thông báo, chính sách quyền riêng tư, xoá tài khoản | `/my/account`, `/privacy` |
 
 ## Chạy khi phát triển
 
@@ -69,8 +69,13 @@ chặn HTTP thường và địa chỉ nội bộ trong bản phát hành).
 
 ## Cuộc gọi khi app đang đóng
 
-Backend đổ chuông qua push kênh `calls` (45 s) cho chủ nuôi có máy đã đăng ký; bấm thông báo mở
-app và máy chủ gửi lại lời mời. Chưa có màn hình gọi trên màn khoá (cần `react-native-callkeep`).
+Backend gửi push **chỉ dữ liệu** (`kind: 'call'`, 45 s) cho chủ nuôi có máy đã đăng ký. Android
+đánh thức tác vụ nền `src/calls/incoming-call-task.ts` (nạp ở `index.ts`, trước expo-router), tác
+vụ gọi module native `modules/incoming-call` dựng thông báo kiểu cuộc gọi: nhạc chuông, màn hình
+toàn màn hình trên màn khoá, nút **Nghe** (mở `vetcare://messages/<id>?answerCall=<callId>`, app tự
+nhận máy khi lời mời tới qua socket) và **Từ chối** (gọi `POST /messaging/calls/:id/decline` bằng
+mã ký trong push, không mở app). Push `kind: 'call-ended'` tắt chuông. Sửa module native thì phải
+build lại dev client trên EAS. iOS chưa có (cần CallKit).
 
 ## Cổng kiểm tra
 
