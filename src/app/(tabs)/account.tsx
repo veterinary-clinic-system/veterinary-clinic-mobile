@@ -4,16 +4,34 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { usersApi } from '@/api/doctors.api';
+import { accountApi, accountKeys } from '@/api/account.api';
 import { useAuth } from '@/auth/AuthProvider';
 import { Avatar } from '@/components/Avatar';
+import { useInboxUnread } from '@/inbox/use-inbox-unread';
 import { Card, colors, space } from '@/ui';
 
-function Row({ icon, label, onPress, danger }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; danger?: boolean }) {
+function Row({
+  icon,
+  label,
+  onPress,
+  danger,
+  badge,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+  badge?: number;
+}) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Ionicons name={icon} size={22} color={danger ? colors.danger : colors.primaryDark} />
       <Text style={[styles.rowLabel, danger && styles.danger]}>{label}</Text>
+      {badge ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+        </View>
+      ) : null}
       {!danger ? <Ionicons name="chevron-forward" size={18} color={colors.muted} /> : null}
     </Pressable>
   );
@@ -21,7 +39,8 @@ function Row({ icon, label, onPress, danger }: { icon: keyof typeof Ionicons.gly
 
 export default function AccountScreen() {
   const { user, logout } = useAuth();
-  const me = useQuery({ queryKey: ['users', 'me'], queryFn: usersApi.me });
+  const me = useQuery({ queryKey: accountKeys.me, queryFn: accountApi.me });
+  const unread = useInboxUnread();
   const name = me.data?.fullName ?? user?.phone ?? '';
 
   const confirmLogout = () =>
@@ -32,23 +51,33 @@ export default function AccountScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Card style={styles.profile}>
-        <Avatar name={name} uri={me.data?.avatarUrl} size={64} />
-        <View style={styles.flex}>
-          <Text style={styles.name}>{name}</Text>
-          <Text style={styles.muted}>{me.data?.phone ?? user?.phone}</Text>
-          {me.data?.email ? <Text style={styles.muted}>{me.data.email}</Text> : null}
-        </View>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/account/profile')}>
+        <Card style={styles.profile}>
+          <Avatar name={name} uri={me.data?.avatarUrl} size={64} />
+          <View style={styles.flex}>
+            <Text style={styles.name}>{name}</Text>
+            <Text style={styles.muted}>{me.data?.phone ?? user?.phone}</Text>
+            {me.data?.email ? <Text style={styles.muted}>{me.data.email}</Text> : null}
+          </View>
+          <Ionicons name="create-outline" size={22} color={colors.primaryDark} />
+        </Card>
+      </Pressable>
+
+      <Card style={styles.group}>
+        <Row icon="notifications-outline" label="Thông báo" badge={unread} onPress={() => router.push('/notifications')} />
+        <Row icon="calendar-outline" label="Đặt lịch khám" onPress={() => router.push('/booking')} />
+        <Row icon="business-outline" label="Chi nhánh, bác sĩ và dịch vụ" onPress={() => router.push('/clinic')} />
       </Card>
 
       <Card style={styles.group}>
-        <Row icon="calendar-outline" label="Đặt lịch khám" onPress={() => router.push('/booking')} />
-        <Row icon="business-outline" label="Chi nhánh, bác sĩ và dịch vụ" onPress={() => router.push('/clinic')} />
+        <Row icon="person-outline" label="Thông tin cá nhân" onPress={() => router.push('/account/profile')} />
         <Row icon="key-outline" label="Đổi mật khẩu" onPress={() => router.push('/account/password')} />
+        <Row icon="shield-checkmark-outline" label="Chính sách quyền riêng tư" onPress={() => router.push('/privacy')} />
       </Card>
 
       <Card style={styles.group}>
         <Row icon="log-out-outline" label="Đăng xuất" onPress={confirmLogout} danger />
+        <Row icon="trash-outline" label="Xoá tài khoản" onPress={() => router.push('/account/delete')} danger />
       </Card>
 
       <Text style={styles.version}>VetCare {Constants.expoConfig?.version ?? ''}</Text>
@@ -67,5 +96,15 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: '#f1f5f9' },
   rowLabel: { flex: 1, fontSize: 16, color: colors.text },
   danger: { color: colors.danger, fontWeight: '600' },
+  badge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   version: { textAlign: 'center', fontSize: 12, color: colors.muted },
 });

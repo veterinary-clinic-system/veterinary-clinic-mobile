@@ -65,6 +65,9 @@ export default function LoginScreen() {
             onSubmitEditing={submit}
             error={errors.password}
           />
+          <Link href="/forgot-password" style={[styles.link, styles.forgot]}>
+            Quên mật khẩu?
+          </Link>
           {serverError ? <Text style={styles.serverError}>{serverError}</Text> : null}
           <Button title="Đăng nhập" onPress={submit} loading={busy} />
 
@@ -74,6 +77,9 @@ export default function LoginScreen() {
               Đăng ký
             </Link>
           </Text>
+          <Link href="/privacy" style={styles.privacy}>
+            Chính sách quyền riêng tư
+          </Link>
         </ScrollView>
       </KeyboardScreen>
     </SafeAreaView>
@@ -98,4 +104,6 @@ const styles = StyleSheet.create({
   serverError: { color: colors.danger, fontSize: 14 },
   footer: { textAlign: 'center', color: colors.muted, fontSize: 15 },
   link: { color: colors.primaryDark, fontWeight: '600' },
+  forgot: { alignSelf: 'flex-end', marginTop: -space.sm },
+  privacy: { textAlign: 'center', color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
 });

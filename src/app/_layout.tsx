@@ -22,13 +22,15 @@ function RootNavigator() {
   }, [isLoading]);
 
   // Signed out (or the session was lost) anywhere outside the auth screens -> login;
-  // signed in on an auth screen -> the tabs.
+  // signed in on an auth screen -> the tabs. The privacy policy is readable either way
+  // (the register screen links to it).
   const inAuthGroup = segments[0] === '(auth)';
+  const isPublicScreen = (segments[0] as string | undefined) === 'privacy';
   useEffect(() => {
     if (isLoading) return;
-    if (!user && !inAuthGroup) router.replace('/login');
+    if (!user && !inAuthGroup && !isPublicScreen) router.replace('/login');
     else if (user && inAuthGroup) router.replace('/');
-  }, [user, isLoading, inAuthGroup]);
+  }, [user, isLoading, inAuthGroup, isPublicScreen]);
 
   if (isLoading) return null;
 
@@ -49,6 +51,10 @@ function RootNavigator() {
       <Stack.Screen name="messages/new" options={{ title: 'Nhắn tin cho bác sĩ' }} />
       <Stack.Screen name="clinic" options={{ title: 'Phòng khám' }} />
       <Stack.Screen name="account/password" options={{ title: 'Đổi mật khẩu' }} />
+      <Stack.Screen name="account/profile" options={{ title: 'Thông tin cá nhân' }} />
+      <Stack.Screen name="account/delete" options={{ title: 'Xoá tài khoản' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
+      <Stack.Screen name="privacy" options={{ title: 'Chính sách quyền riêng tư' }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
     </Stack>
   );

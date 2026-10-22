@@ -6,7 +6,9 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { devicesApi } from '@/api/devices.api';
+import { inboxKeys } from '@/api/inbox.api';
 import { onBeforeLogout } from '@/auth/AuthProvider';
+import { queryClient } from '@/lib/query-client';
 import { registerForPush } from './register-push';
 
 let registeredToken: string | null = null;
@@ -43,12 +45,20 @@ export function usePushNotifications(signedIn: boolean) {
     void Notifications.getLastNotificationResponseAsync().then((response) => {
       if (!cancelled) openFromNotification(response);
     });
-    const tap = Notifications.addNotificationResponseReceivedListener(openFromNotification);
+    const tap = Notifications.addNotificationResponseReceivedListener((response) => {
+      void queryClient.invalidateQueries({ queryKey: inboxKeys.all });
+      openFromNotification(response);
+    });
+    // Lịch hẹn/nhắc tiêm vừa tới: hộp thông báo có tin mới.
+    const received = Notifications.addNotificationReceivedListener(() => {
+      void queryClient.invalidateQueries({ queryKey: inboxKeys.all });
+    });
 
     return () => {
       cancelled = true;
       removeHook();
       tap.remove();
+      received.remove();
     };
   }, [signedIn]);
 }

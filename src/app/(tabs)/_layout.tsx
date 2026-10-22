@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { Redirect, router, Tabs } from 'expo-router';
+import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { useInboxUnread } from '@/inbox/use-inbox-unread';
 import { useUnreadCount } from '@/messaging/use-unread-count';
 import { colors } from '@/ui';
 
@@ -13,6 +14,26 @@ function tabIcon(name: IconName, focusedName: IconName) {
     return <Ionicons name={focused ? focusedName : name} size={size} color={color as string} />;
   }
   return TabIcon;
+}
+
+function InboxBell() {
+  const unread = useInboxUnread();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
+      onPress={() => router.push('/notifications')}
+      hitSlop={8}
+      style={styles.bell}
+    >
+      <Ionicons name="notifications-outline" size={24} color={colors.primaryDark} />
+      {unread > 0 ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
 }
 
 export default function TabsLayout() {
@@ -31,6 +52,7 @@ function SignedInTabs() {
         tabBarHideOnKeyboard: true,
         headerTitleStyle: { color: colors.text },
         sceneStyle: { backgroundColor: colors.background },
+        headerRight: () => <InboxBell />,
       }}
     >
       <Tabs.Screen
@@ -60,3 +82,20 @@ function SignedInTabs() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  bell: { marginRight: 16, padding: 2 },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+});

@@ -1,4 +1,5 @@
 // Same rules as veterinary-clinic-web/src/zones/public/pages/RegisterPage.tsx.
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
@@ -104,6 +105,13 @@ export default function RegisterScreen() {
         />
         {serverError ? <Text style={styles.serverError}>{serverError}</Text> : null}
         <Button title="Tạo tài khoản" onPress={submit} loading={busy} />
+        <Text style={styles.hint}>
+          Khi tạo tài khoản, bạn đồng ý với{' '}
+          <Link href="/privacy" style={styles.link}>
+            chính sách quyền riêng tư
+          </Link>{' '}
+          của VetCare.
+        </Text>
       </ScrollView>
     </KeyboardScreen>
   );
@@ -116,4 +124,5 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 15, color: colors.muted, marginTop: -space.sm },
   hint: { fontSize: 13, color: colors.muted, marginTop: -space.sm },
   serverError: { color: colors.danger, fontSize: 14 },
+  link: { color: colors.primaryDark, fontWeight: '600' },
 });
