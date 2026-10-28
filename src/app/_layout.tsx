@@ -45,6 +45,7 @@ function RootNavigator() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="pets/[id]" options={{ title: 'Hồ sơ thú cưng' }} />
+      <Stack.Screen name="pets/edit" options={{ title: 'Thú cưng' }} />
       <Stack.Screen name="appointments/[id]" options={{ title: 'Chi tiết lịch hẹn' }} />
       <Stack.Screen name="booking" options={{ title: 'Đặt lịch khám' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Tin nhắn' }} />

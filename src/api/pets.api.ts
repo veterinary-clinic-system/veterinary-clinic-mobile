@@ -36,13 +36,26 @@ export interface OwnerPetHealthRecord {
   vaccinations: VaccinationRecordView[];
 }
 
+/** Trường chủ nuôi tự khai được - khớp OWNER_EDITABLE_FIELDS của backend. */
+export interface OwnerPetPayload {
+  name: string;
+  speciesId: string;
+  breedId: string;
+  gender: Pet['gender'];
+  weight?: number;
+  birthDate?: string;
+  color?: string;
+  avatarUrl?: string;
+  allergies?: string[];
+}
+
 export const petsApi = {
   mine: () => apiClient.get<Pet[]>('/pets/mine').then((r) => r.data),
   getOne: (id: string) => apiClient.get<Pet>(`/pets/${id}`).then((r) => r.data),
-  create: (payload: Record<string, unknown>) =>
-    apiClient.post<Pet>('/pets', payload).then((r) => r.data),
-  update: (id: string, payload: Partial<Pet>) =>
-    apiClient.patch<Pet>(`/pets/${id}`, payload).then((r) => r.data),
+  createMine: (payload: OwnerPetPayload) =>
+    apiClient.post<Pet>('/pets/mine', payload).then((r) => r.data),
+  updateMine: (id: string, payload: Partial<OwnerPetPayload>) =>
+    apiClient.patch<Pet>(`/pets/mine/${id}`, payload).then((r) => r.data),
   timeline: (id: string) =>
     apiClient.get<PetTimelineEntry[]>(`/pets/${id}/timeline`).then((r) => r.data),
   ownerHealthRecord: (id: string) =>

@@ -1,5 +1,5 @@
-// Mirrors veterinary-clinic-web/src/zones/owner/pages/PetProfilePage.tsx. Owners can
-// only read: PATCH /pets/:id needs PET_UPDATE, which PET_OWNER does not have.
+// Mirrors veterinary-clinic-web/src/zones/owner/pages/PetProfilePage.tsx. Owners edit the
+// pet's basic info through /pets/edit (PATCH /pets/mine/:id).
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
@@ -78,6 +78,11 @@ export default function PetProfileScreen() {
           </View>
         </Card>
         <Button title="Đặt lịch cho bé" onPress={() => router.push({ pathname: '/booking', params: { petId: p.id } })} />
+        <Button
+          title="Sửa thông tin bé"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/pets/edit', params: { id: p.id } })}
+        />
 
         <View style={styles.tabs}>
           <Segmented<TabId>

@@ -59,13 +59,14 @@ export default function MyPetsScreen() {
             <Stat label="Bé có lịch sắp tới" value={appointments.data ? String(nextByPet.size) : '—'} />
           </View>
           <Button title="Đặt lịch khám" onPress={() => router.push('/booking')} />
+          <Button title="Thêm thú cưng" variant="secondary" onPress={() => router.push('/pets/edit')} />
         </View>
       }
       ListEmptyComponent={
         <EmptyState
           icon="paw-outline"
           title="Bạn chưa có thú cưng nào trong hồ sơ"
-          hint="Hồ sơ của bé được tạo khi bạn đặt lịch khám lần đầu, hoặc khi lễ tân tiếp nhận tại quầy."
+          hint="Bấm 'Thêm thú cưng' để tạo hồ sơ cho bé, hoặc hồ sơ sẽ được tạo khi bạn đặt lịch khám lần đầu."
         />
       }
       renderItem={({ item }) => <PetCard pet={item} nextAppointment={nextByPet.get(item.id)} />}
