@@ -2,10 +2,10 @@
 // comes from src/config.ts, and losing the session calls `onSessionLost`
 // instead of redirecting with window.location.
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { API_BASE_URL } from '@/config';
+import { API_BASE_URL, API_EXTRA_HEADERS } from '@/config';
 import { tokenStore } from './token-store';
 
-export const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 15_000 });
+export const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 15_000, headers: API_EXTRA_HEADERS });
 
 let onSessionLost: () => void = () => {};
 export function setSessionLostHandler(handler: () => void) {
@@ -34,7 +34,7 @@ export async function refreshAccessToken(): Promise<string> {
 
   if (!refreshPromise) {
     refreshPromise = axios
-      .post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
+      .post(`${API_BASE_URL}/auth/refresh`, { refreshToken }, { headers: API_EXTRA_HEADERS })
       .then(async ({ data }) => {
         tokenStore.setAccessToken(data.accessToken);
         await tokenStore.setRefreshToken(data.refreshToken);

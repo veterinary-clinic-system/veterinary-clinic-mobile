@@ -67,6 +67,22 @@ npx eas-cli@latest build --platform android --profile preview
 Thay `preview` bằng `production` cho bản lên Google Play. API phải là HTTPS công khai (Android
 chặn HTTP thường và địa chỉ nội bộ trong bản phát hành).
 
+### Cập nhật không cần build lại (EAS Update / OTA)
+
+Từ bản build có `expo-updates` (31/10/2026), mọi thay đổi **chỉ ở JS/TS, giao diện, ảnh** — kể cả
+đổi URL API trong biến EAS — đẩy thẳng xuống máy đã cài:
+
+```bash
+npx eas-cli@latest update --channel preview --environment preview --platform android --message "mô tả thay đổi"
+```
+
+App tải bản mới khi mở, áp dụng ở **lần mở lại sau** (tắt hẳn app rồi mở, tối đa hai lần).
+URL API nằm trong biến EAS, không ở `eas.json`, để `eas update` và `eas build` đọc cùng một giá trị —
+đổi URL: `eas env:update --environment preview --variable-name EXPO_PUBLIC_API_BASE_URL --value <url-mới>` rồi chạy lệnh update ở trên.
+
+Vẫn phải **build lại** khi đổi native: thêm/gỡ package native, plugin, quyền, `app.json`, nâng SDK,
+hoặc đổi `version` (runtimeVersion theo `appVersion` - bản update chỉ tới máy cùng `version`).
+
 ## Cuộc gọi khi app đang đóng
 
 Backend gửi push **chỉ dữ liệu** (`kind: 'call'`, 45 s) cho chủ nuôi có máy đã đăng ký. Android

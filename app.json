@@ -21,7 +21,7 @@
       "package": "com.vetcare.owner"
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -56,6 +56,14 @@
           "cameraPermission": "VetCare cần camera để gọi video với bác sĩ.",
           "microphonePermission": "VetCare cần micro để gọi điện với bác sĩ."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class org.webrtc.** { *; }\n-dontwarn org.webrtc.**"
+          }
+        }
       ]
     ],
     "experiments": {
@@ -72,6 +80,12 @@
         "projectId": "6a931c84-9fdd-4e17-b4cf-0d2e53118b09"
       }
     },
-    "owner": "khanhtong12345"
+    "owner": "khanhtong12345",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6a931c84-9fdd-4e17-b4cf-0d2e53118b09"
+    }
   }
 }

@@ -31,6 +31,8 @@ class DeclineCallReceiver : BroadcastReceiver() {
         connection.readTimeout = 10_000
         connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json")
+        // Same header as API_EXTRA_HEADERS in src/config.ts (ngrok free plan).
+        connection.setRequestProperty("ngrok-skip-browser-warning", "1")
         connection.outputStream.use {
           it.write(JSONObject().put("token", token).toString().toByteArray())
         }
