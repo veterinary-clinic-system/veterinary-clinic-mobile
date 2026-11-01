@@ -30,10 +30,20 @@ export const VACCINATION_DUE_TONE: Record<VaccinationDueStatus, Tone> = {
 
 export type AppointmentGroup = 'upcoming' | 'completed' | 'cancelled';
 
-export function appointmentGroupOf(status: AppointmentStatus): AppointmentGroup {
+// PENDING/CONFIRMED of an earlier day is no longer "upcoming": the backend cancels or
+// marks it no-show hourly, and this sorts it there already so the tab never lags.
+export function appointmentGroupOf(
+  status: AppointmentStatus,
+  startAt: string,
+  now: Date = new Date(),
+): AppointmentGroup {
   if (status === AppointmentStatus.COMPLETED) return 'completed';
   if (status === AppointmentStatus.CANCELLED || status === AppointmentStatus.NO_SHOW) return 'cancelled';
-  return 'upcoming';
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const missed =
+    (status === AppointmentStatus.PENDING || status === AppointmentStatus.CONFIRMED) &&
+    new Date(startAt) < startOfToday;
+  return missed ? 'cancelled' : 'upcoming';
 }
 
 export function canCancel(status: AppointmentStatus): boolean {

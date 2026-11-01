@@ -39,7 +39,7 @@ export default function MyAppointmentsScreen() {
 
   const grouped = useMemo(() => {
     const buckets: Record<AppointmentGroup, Appointment[]> = { upcoming: [], completed: [], cancelled: [] };
-    (query.data ?? []).forEach((a) => buckets[appointmentGroupOf(a.status)].push(a));
+    (query.data ?? []).forEach((a) => buckets[appointmentGroupOf(a.status, a.startAt)].push(a));
     buckets.upcoming.sort((a, b) => a.startAt.localeCompare(b.startAt));
     buckets.completed.sort((a, b) => b.startAt.localeCompare(a.startAt));
     buckets.cancelled.sort((a, b) => b.startAt.localeCompare(a.startAt));
