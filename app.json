@@ -61,7 +61,7 @@
         "expo-build-properties",
         {
           "android": {
-            "extraProguardRules": "-keep class org.webrtc.** { *; }\n-dontwarn org.webrtc.**"
+            "extraProguardRules": "-keep class org.webrtc.** { *; }\n-dontwarn org.webrtc.**\n-keep class org.jni_zero.** { *; }\n-dontwarn org.jni_zero.**"
           }
         }
       ]
