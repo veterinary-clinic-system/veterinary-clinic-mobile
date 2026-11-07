@@ -1,0 +1,81 @@
+name: Mobile CI/CD
+
+# - Moi push / PR: typecheck + lint.
+# - Push len master: phat ban OTA (EAS Update) len channel preview.
+# - Chay tay (Actions > Run workflow): chon channel preview hoac production.
+# Ban OTA chi chua JS/asset. Doi code native (plugin, package native, app.json) thi phai
+# tang "version" trong app.json va build lai bang `eas build` - runtimeVersion theo
+# appVersion nen ban OTA moi khong bao gio roi vao ban build cu khong tuong thich.
+# Buoc OTA chi chay khi da dat secret EXPO_TOKEN (expo.dev > Access tokens).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: EAS Update channel
+        type: choice
+        options: [preview, production]
+        default: preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+
+  ota-update:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.channel || 'preview' }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      CHANNEL: ${{ inputs.channel || 'preview' }}
+    steps:
+      - name: Check Expo token
+        id: check
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::notice::Bo qua OTA: chua dat secret EXPO_TOKEN."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.check.outputs.enabled == 'true'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - if: steps.check.outputs.enabled == 'true'
+        run: npm ci
+      - name: Publish OTA update
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Manual update' }}
+        run: |
+          message="$(echo "$COMMIT_MESSAGE" | head -n 1) (${GITHUB_SHA::7})"
+          eas update --channel "$CHANNEL" --environment "$CHANNEL" --message "$message" --non-interactive
