@@ -18,32 +18,19 @@ import { Gender } from '@/types/enums';
 import { Pet } from '@/types/models';
 import { Button, colors, ErrorState, Field, KeyboardScreen, Loading, space } from '@/ui';
 import { GENDER_LABEL_VI } from '@/utils/display';
+import {
+  BIRTH_DATE_ERROR,
+  BIRTH_DATE_PLACEHOLDER,
+  PET_NAME_MAX_LENGTH,
+  toDisplayDate,
+  toIsoDate,
+  weightError,
+} from '@/utils/pet-input';
 
 const GENDERS = [Gender.MALE, Gender.FEMALE, Gender.ASEXUAL].map((g) => ({
   id: g,
   label: GENDER_LABEL_VI[g],
 }));
-
-/** "2023-05-01" -> "01/05/2023". */
-function toDisplayDate(iso: string | null): string {
-  if (!iso) return '';
-  const [y, m, d] = iso.slice(0, 10).split('-');
-  return `${d}/${m}/${y}`;
-}
-
-/** "01/05/2023" -> "2023-05-01"; null khi bỏ trống, undefined khi sai hoặc ở tương lai. */
-function toIsoDate(display: string): string | null | undefined {
-  const value = display.trim();
-  if (!value) return null;
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-  if (!match) return undefined;
-  const [, d, m, y] = match;
-  const date = new Date(Number(y), Number(m) - 1, Number(d));
-  if (date.getDate() !== Number(d) || date.getMonth() !== Number(m) - 1 || date > new Date()) {
-    return undefined;
-  }
-  return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-}
 
 function PetForm({ pet }: { pet: Pet | null }) {
   const queryClient = useQueryClient();
@@ -85,6 +72,22 @@ function PetForm({ pet }: { pet: Pet | null }) {
     },
   });
 
+  // Xoá hồ sơ tạo nhầm. Bé đã có lịch sử khám thì API trả 409 kèm lý do - hiện nguyên văn.
+  const removeMutation = useMutation({
+    mutationFn: () => petsApi.removeMine(pet!.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['pets'] });
+      router.dismissTo('/');
+    },
+    onError: (e) => Alert.alert('Chưa xoá được hồ sơ', describeError(e)),
+  });
+
+  const confirmRemove = () =>
+    Alert.alert('Xoá hồ sơ thú cưng?', `Hồ sơ của ${pet?.name.trim() || 'bé'} sẽ bị xoá khỏi tài khoản của bạn.`, [
+      { text: 'Huỷ', style: 'cancel' },
+      { text: 'Xoá hồ sơ', style: 'destructive', onPress: () => removeMutation.mutate() },
+    ]);
+
   const pickAvatar = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -115,9 +118,10 @@ function PetForm({ pet }: { pet: Pet | null }) {
     if (!speciesId) next.species = 'Vui lòng chọn loài';
     else if (!breedId) next.breed = 'Vui lòng chọn giống';
     const weightValue = weight.trim() ? Number(weight.replace(',', '.')) : null;
-    if (weightValue !== null && !(weightValue > 0)) next.weight = 'Cân nặng phải là số lớn hơn 0';
+    const badWeight = weightError(weight);
+    if (badWeight) next.weight = badWeight;
     const birthDate = toIsoDate(birthday);
-    if (birthDate === undefined) next.birthday = 'Nhập theo dạng ngày/tháng/năm, không sau hôm nay';
+    if (birthDate === undefined) next.birthday = BIRTH_DATE_ERROR;
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -155,7 +159,13 @@ function PetForm({ pet }: { pet: Pet | null }) {
           <Text style={styles.avatarHint}>{uploading ? 'Đang tải ảnh…' : 'Chọn ảnh của bé'}</Text>
         </Pressable>
 
-        <Field label="Tên bé *" value={name} onChangeText={setName} error={errors.name} />
+        <Field
+          label="Tên bé *"
+          value={name}
+          onChangeText={setName}
+          maxLength={PET_NAME_MAX_LENGTH}
+          error={errors.name}
+        />
         <SelectField
           label="Loài *"
           value={speciesId}
@@ -186,7 +196,7 @@ function PetForm({ pet }: { pet: Pet | null }) {
         />
         <Field
           label="Ngày sinh"
-          placeholder="dd/mm/yyyy"
+          placeholder={BIRTH_DATE_PLACEHOLDER}
           keyboardType="numbers-and-punctuation"
           value={birthday}
           onChangeText={setBirthday}
@@ -206,6 +216,14 @@ function PetForm({ pet }: { pet: Pet | null }) {
           disabled={uploading}
           onPress={submit}
         />
+        {pet ? (
+          <Button
+            title="Xoá hồ sơ thú cưng"
+            variant="danger"
+            loading={removeMutation.isPending}
+            onPress={confirmRemove}
+          />
+        ) : null}
       </ScrollView>
     </KeyboardScreen>
   );

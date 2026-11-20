@@ -2,11 +2,11 @@
 // server origin comes from API_BASE_URL, and only the websocket transport is
 // used (long-polling has no benefit in React Native).
 import { io, Socket } from 'socket.io-client';
-import { API_BASE_URL, API_EXTRA_HEADERS } from '@/config';
+import { API_EXTRA_HEADERS, SOCKET_PATH, SOCKET_SERVER_URL } from '@/config';
 import { refreshAccessToken } from './client';
 import { tokenStore } from './token-store';
 
-export const SOCKET_SERVER_URL = new URL(API_BASE_URL).origin;
+export { SOCKET_SERVER_URL };
 
 let socket: Socket | null = null;
 
@@ -14,6 +14,7 @@ export function getMessagingSocket(): Socket {
   if (socket) return socket;
 
   const created = io(`${SOCKET_SERVER_URL}/messaging`, {
+    path: SOCKET_PATH,
     transports: ['websocket'],
     extraHeaders: API_EXTRA_HEADERS,
     autoConnect: false,
