@@ -9,6 +9,7 @@ import { InvoiceStatus, VACCINATION_DUE_STATUS_LABEL_VI } from '@/types/enums';
 import { Badge, Card, colors, ErrorState, Loading, space } from '@/ui';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format';
 import { INVOICE_STATUS_LABEL_VI, LAB_TEST_STATUS_LABEL_VI, PAYMENT_METHOD_LABEL_VI } from '@/utils/labels';
+import { formatDoctorName } from '@/utils/doctor-name';
 import { INVOICE_STATUS_TONE, VACCINATION_DUE_TONE } from '@/utils/tones';
 
 import { InvoicePayButton } from './InvoicePayButton';
@@ -37,7 +38,7 @@ export function HealthRecord({ petId }: { petId: string }) {
             </Text>
             <Text style={styles.muted}>
               Tiêm ngày {formatDate(vaccination.vaccinatedAt)}
-              {vaccination.doctor?.fullName ? ` · ${doctorLabel(vaccination.doctor.fullName)}` : ''}
+              {vaccination.doctor?.fullName ? ` · ${formatDoctorName(vaccination.doctor.fullName)}` : ''}
             </Text>
             <Badge
               tone={VACCINATION_DUE_TONE[dueStatus]}
@@ -59,7 +60,7 @@ export function HealthRecord({ petId }: { petId: string }) {
         {prescriptions.map((p) => (
           <View key={p.prescriptionId} style={styles.item}>
             <Text style={styles.strong}>{formatDateTime(p.examinedAt)}</Text>
-            <Text style={styles.muted}>{doctorLabel(p.doctorName)}</Text>
+            <Text style={styles.muted}>{formatDoctorName(p.doctorName)}</Text>
             {p.items.map((item) => (
               <View key={item.id} style={styles.drug}>
                 <Text style={styles.body}>
@@ -115,11 +116,6 @@ export function HealthRecord({ petId }: { petId: string }) {
   );
 }
 
-/** Seed/staff names may already carry the "BS." title - don't print it twice. */
-function doctorLabel(name: string | null | undefined): string {
-  if (!name) return 'BS. Chưa cập nhật';
-  return /^(BS|Bác sĩ)/i.test(name.trim()) ? name : `BS. ${name}`;
-}
 
 function Section({ title, empty, children }: { title: string; empty: boolean; children: ReactNode }) {
   return (
