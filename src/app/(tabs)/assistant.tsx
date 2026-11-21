@@ -14,6 +14,9 @@ import { describeError } from '@/lib/errors';
 import { PRIORITY_COLOR_LABEL_VI, PriorityColor } from '@/types/enums';
 import { colors, radius, space, KeyboardScreen } from '@/ui';
 
+/** Khớp giới hạn của POST /ai-chat - báo lỗi tiếng Việt thay vì nhận 400 từ máy chủ. */
+const MAX_MESSAGE_LENGTH = 2000;
+
 interface DisplayMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -201,6 +204,10 @@ export default function AssistantScreen() {
 
   const send = async (text: string) => {
     const trimmed = text.trim();
+    if (trimmed.length > MAX_MESSAGE_LENGTH) {
+      setError(`Tin nhắn quá dài - bạn vui lòng rút gọn dưới ${MAX_MESSAGE_LENGTH.toLocaleString('vi-VN')} ký tự.`);
+      return;
+    }
     if ((!trimmed && attachments.length === 0) || busy) return;
     setError(null);
 
@@ -234,10 +241,11 @@ export default function AssistantScreen() {
     }
 
     const content = trimmed || (media.videos.length > 0 ? 'Em gửi video tình trạng của bé' : 'Em gửi ảnh triệu chứng của bé');
+    const userMessageId = nextId();
     setMessages((prev) => [
       ...prev,
       {
-        id: nextId(),
+        id: userMessageId,
         role: 'user',
         content,
         images: media.images.length ? media.images : undefined,
@@ -259,7 +267,12 @@ export default function AssistantScreen() {
           }
           setMessages((prev) => [...prev, { id: nextId(), role: 'assistant', content: response.reply, response }]);
         },
-        onError: (e) => setError(describeError(e, 'Không gửi được tin nhắn. Vui lòng thử lại.')),
+        onError: (e) => {
+          // Không giữ bong bóng của tin gửi thất bại; trả chữ về ô nhập để sửa/gửi lại.
+          setMessages((prev) => prev.filter((m) => m.id !== userMessageId));
+          setInput(trimmed);
+          setError(describeError(e, 'Không gửi được tin nhắn. Vui lòng thử lại.'));
+        },
       },
     );
   };
@@ -364,6 +377,11 @@ export default function AssistantScreen() {
           ))}
         </View>
       ) : null}
+      {input.length > MAX_MESSAGE_LENGTH * 0.8 ? (
+        <Text style={[styles.counter, input.length >= MAX_MESSAGE_LENGTH && styles.counterFull]}>
+          {input.length.toLocaleString('vi-VN')}/{MAX_MESSAGE_LENGTH.toLocaleString('vi-VN')} ký tự
+        </Text>
+      ) : null}
       <View style={styles.composer}>
         <Pressable accessibilityRole="button" accessibilityLabel="Gửi ảnh hoặc video" disabled={busy} onPress={() => void pick()} style={styles.iconBtn}>
           <Ionicons name="images-outline" size={26} color={colors.primaryDark} />
@@ -375,7 +393,7 @@ export default function AssistantScreen() {
           value={input}
           onChangeText={setInput}
           multiline
-          maxLength={2000}
+          maxLength={MAX_MESSAGE_LENGTH}
           accessibilityLabel="Tin nhắn cho trợ lý"
         />
         <Pressable
@@ -393,6 +411,8 @@ export default function AssistantScreen() {
 }
 
 const styles = StyleSheet.create({
+  counter: { alignSelf: 'flex-end', marginRight: 16, fontSize: 11, color: colors.muted },
+  counterFull: { color: colors.danger },
   flex: { flex: 1 },
   thread: { padding: space.md, gap: space.sm },
   row: { flexDirection: 'row' },

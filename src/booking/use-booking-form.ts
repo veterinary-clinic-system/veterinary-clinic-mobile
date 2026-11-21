@@ -17,6 +17,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { describeError } from '@/lib/errors';
 import { CommonSymptom, Gender, SlotStatus } from '@/types/enums';
 import { Appointment, SlotInfo } from '@/types/models';
+import { BIRTH_DATE_ERROR, toIsoDate, weightError } from '@/utils/pet-input';
 
 export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export const LAST_STEP: Step = 7;
@@ -140,13 +141,11 @@ export function useBookingForm(handoff: BookingHandoff) {
   const canGoPrevWeek = subWeeks(parseISO(weekOf), 1) >= today;
 
   const newPetErrors: { weight?: string; birthDate?: string } = {};
-  if (newPet.weight !== '' && !(Number(newPet.weight.replace(',', '.')) > 0)) {
-    newPetErrors.weight = 'Cân nặng phải lớn hơn 0';
-  }
-  if (newPet.birthDate && !/^\d{4}-\d{2}-\d{2}$/.test(newPet.birthDate)) {
-    newPetErrors.birthDate = 'Ngày sinh theo dạng YYYY-MM-DD';
-  } else if (newPet.birthDate && newPet.birthDate > format(today, 'yyyy-MM-dd')) {
-    newPetErrors.birthDate = 'Ngày sinh không được sau hôm nay';
+  // Cùng định dạng ngày/tháng/năm và cùng giới hạn với màn Sửa hồ sơ (utils/pet-input).
+  const newPetWeightError = weightError(newPet.weight);
+  if (newPetWeightError) newPetErrors.weight = newPetWeightError;
+  if (newPet.birthDate.trim() && toIsoDate(newPet.birthDate) === undefined) {
+    newPetErrors.birthDate = BIRTH_DATE_ERROR;
   }
 
   const uploading = [...photos, ...videos].some((i) => i.status === 'uploading');
@@ -242,7 +241,7 @@ export function useBookingForm(handoff: BookingHandoff) {
         breedId: newPet.breedId,
         gender: newPet.gender,
         weight: newPet.weight ? Number(newPet.weight.replace(',', '.')) : undefined,
-        birthDate: newPet.birthDate || undefined,
+        birthDate: toIsoDate(newPet.birthDate) ?? undefined,
       };
     }
     bookingMutation.mutate(payload, {

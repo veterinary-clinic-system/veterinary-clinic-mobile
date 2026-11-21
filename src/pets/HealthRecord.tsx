@@ -5,11 +5,14 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { petsApi } from '@/api/pets.api';
 import { describeError } from '@/lib/errors';
-import { VACCINATION_DUE_STATUS_LABEL_VI } from '@/types/enums';
+import { InvoiceStatus, VACCINATION_DUE_STATUS_LABEL_VI } from '@/types/enums';
 import { Badge, Card, colors, ErrorState, Loading, space } from '@/ui';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format';
 import { INVOICE_STATUS_LABEL_VI, LAB_TEST_STATUS_LABEL_VI, PAYMENT_METHOD_LABEL_VI } from '@/utils/labels';
+import { formatDoctorName } from '@/utils/doctor-name';
 import { INVOICE_STATUS_TONE, VACCINATION_DUE_TONE } from '@/utils/tones';
+
+import { InvoicePayButton } from './InvoicePayButton';
 
 export function HealthRecord({ petId }: { petId: string }) {
   const query = useQuery({
@@ -35,7 +38,7 @@ export function HealthRecord({ petId }: { petId: string }) {
             </Text>
             <Text style={styles.muted}>
               Tiêm ngày {formatDate(vaccination.vaccinatedAt)}
-              {vaccination.doctor?.fullName ? ` · ${doctorLabel(vaccination.doctor.fullName)}` : ''}
+              {vaccination.doctor?.fullName ? ` · ${formatDoctorName(vaccination.doctor.fullName)}` : ''}
             </Text>
             <Badge
               tone={VACCINATION_DUE_TONE[dueStatus]}
@@ -57,7 +60,7 @@ export function HealthRecord({ petId }: { petId: string }) {
         {prescriptions.map((p) => (
           <View key={p.prescriptionId} style={styles.item}>
             <Text style={styles.strong}>{formatDateTime(p.examinedAt)}</Text>
-            <Text style={styles.muted}>{doctorLabel(p.doctorName)}</Text>
+            <Text style={styles.muted}>{formatDoctorName(p.doctorName)}</Text>
             {p.items.map((item) => (
               <View key={item.id} style={styles.drug}>
                 <Text style={styles.body}>
@@ -101,6 +104,11 @@ export function HealthRecord({ petId }: { petId: string }) {
               </Text>
             </View>
             <Badge label={INVOICE_STATUS_LABEL_VI[invoice.status]} tone={INVOICE_STATUS_TONE[invoice.status]} />
+            {invoice.status === InvoiceStatus.PENDING && !invoice.paid ? (
+              <View style={styles.payRow}>
+                <InvoicePayButton invoiceId={invoice.invoiceId} petId={petId} />
+              </View>
+            ) : null}
           </View>
         ))}
       </Section>
@@ -108,11 +116,6 @@ export function HealthRecord({ petId }: { petId: string }) {
   );
 }
 
-/** Seed/staff names may already carry the "BS." title - don't print it twice. */
-function doctorLabel(name: string | null | undefined): string {
-  if (!name) return 'BS. Chưa cập nhật';
-  return /^(BS|Bác sĩ)/i.test(name.trim()) ? name : `BS. ${name}`;
-}
 
 function Section({ title, empty, children }: { title: string; empty: boolean; children: ReactNode }) {
   return (
@@ -127,7 +130,8 @@ const styles = StyleSheet.create({
   stack: { gap: space.md },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   item: { gap: 4, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
-  invoice: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  invoice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
+  payRow: { width: '100%' },
   flex: { flex: 1, gap: 2 },
   drug: { gap: 2, paddingLeft: space.sm },
   strong: { fontSize: 15, fontWeight: '600', color: colors.text },

@@ -21,6 +21,7 @@ import { formatDate, formatDateTime } from '@/utils/format';
 import { APPOINTMENT_STATUS_LABEL_VI } from '@/utils/labels';
 import { petAgeLabel, petAlerts, petBreedLabel } from '@/utils/pet-display';
 import { APPOINTMENT_STATUS_TONE } from '@/utils/tones';
+import { petDisplayName } from '@/utils/pet-input';
 
 type TabId = 'overview' | 'history' | 'health' | 'appointments' | 'documents';
 
@@ -62,9 +63,9 @@ export default function PetProfileScreen() {
         }
       >
         <Card style={styles.header}>
-          <Avatar name={p.name} uri={p.avatarUrl} size={72} />
+          <Avatar name={petDisplayName(p)} uri={p.avatarUrl} size={72} />
           <View style={styles.flex}>
-            <Text style={styles.name}>{p.name}</Text>
+            <Text style={styles.name}>{petDisplayName(p)}</Text>
             <Text style={styles.muted}>{petBreedLabel(p)}</Text>
             <Text style={styles.muted}>
               Mã {p.petCode}
@@ -123,7 +124,7 @@ export default function PetProfileScreen() {
           (petAppointments.length === 0 ? (
             <EmptyState
               icon="calendar-outline"
-              title={`${p.name} chưa có lịch hẹn nào`}
+              title={`${petDisplayName(p)} chưa có lịch hẹn nào`}
               hint="Đặt lịch khám để hệ thống theo dõi sức khoẻ của bé theo thời gian."
             />
           ) : (

@@ -16,6 +16,7 @@ import { formatCurrency } from '@/utils/format';
 import { petBreedLabel } from '@/utils/pet-display';
 import { slotFitsService } from './slot-fit';
 import { ANY_DOCTOR, BookingForm, MAX_PHOTOS, MAX_VIDEOS, UploadItem } from './use-booking-form';
+import { BIRTH_DATE_PLACEHOLDER, PET_NAME_MAX_LENGTH } from '@/utils/pet-input';
 
 function Heading({ title, hint }: { title: string; hint?: string }) {
   return (
@@ -271,7 +272,12 @@ export function StepPet({ owner, pet }: { owner: BookingForm['owner']; pet: Book
         ))
       ) : (
         <View style={styles.stack}>
-          <Field label="Tên thú cưng" value={pet.newPet.name} onChangeText={(name) => pet.updateNewPet({ name })} />
+          <Field
+            label="Tên thú cưng"
+            value={pet.newPet.name}
+            maxLength={PET_NAME_MAX_LENGTH}
+            onChangeText={(name) => pet.updateNewPet({ name })}
+          />
           <SelectField
             label="Loài"
             value={pet.newPet.speciesId}
@@ -307,8 +313,8 @@ export function StepPet({ owner, pet }: { owner: BookingForm['owner']; pet: Book
             error={pet.newPetErrors.weight}
           />
           <Field
-            label="Ngày sinh (YYYY-MM-DD, không bắt buộc)"
-            placeholder="2023-05-20"
+            label="Ngày sinh (ngày/tháng/năm, không bắt buộc)"
+            placeholder={BIRTH_DATE_PLACEHOLDER}
             keyboardType="numbers-and-punctuation"
             value={pet.newPet.birthDate}
             onChangeText={(birthDate) => pet.updateNewPet({ birthDate })}

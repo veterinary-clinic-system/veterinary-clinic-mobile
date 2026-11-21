@@ -7,17 +7,18 @@ import { Badge, Button, Card, colors, radius, space } from '@/ui';
 import { formatDateTime } from '@/utils/format';
 import { petAgeLabel, petAlerts, petBreedLabel } from '@/utils/pet-display';
 import { Avatar } from './Avatar';
+import { petDisplayName } from '@/utils/pet-input';
 
 export function PetCard({ pet, nextAppointment }: { pet: Pet; nextAppointment?: Appointment }) {
   const age = petAgeLabel(pet.birthDate);
   const alerts = petAlerts(pet);
 
   return (
-    <Card onPress={() => router.push(`/pets/${pet.id}`)} accessibilityLabel={`Hồ sơ của ${pet.name}`}>
+    <Card onPress={() => router.push(`/pets/${pet.id}`)} accessibilityLabel={`Hồ sơ của ${petDisplayName(pet)}`}>
       <View style={styles.head}>
-        <Avatar name={pet.name} uri={pet.avatarUrl} size={56} />
+        <Avatar name={petDisplayName(pet)} uri={pet.avatarUrl} size={56} />
         <View style={styles.flex}>
-          <Text style={styles.name}>{pet.name}</Text>
+          <Text style={styles.name}>{petDisplayName(pet)}</Text>
           <Text style={styles.muted} numberOfLines={1}>
             {petBreedLabel(pet)}
           </Text>

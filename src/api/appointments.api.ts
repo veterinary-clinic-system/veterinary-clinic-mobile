@@ -64,6 +64,9 @@ export const appointmentsApi = {
     apiClient
       .get<{ status: PaymentStatus; paidAt: string | null }>(`/billing/sepay/public/tickets/${paymentId}`)
       .then((r) => r.data),
+  /** Chủ nuôi tự tạo mã VietQR cho hoá đơn chưa thanh toán của chính mình. */
+  createOwnerInvoiceQr: (invoiceId: string) =>
+    apiClient.post<SepayQrTicket>(`/billing/sepay/mine/invoices/${invoiceId}/qr`).then((r) => r.data),
   cancel: (id: string, reason: string) =>
     apiClient.post<Appointment>(`/appointments/${id}/cancel`, { reason }).then((r) => r.data),
 };
