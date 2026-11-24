@@ -12,6 +12,7 @@ import { colors, EmptyState, ErrorState, Loading, radius, space } from '@/ui';
 import { formatDateTime } from '@/utils/format';
 
 const ICONS: Record<OwnerNotificationType, keyof typeof Ionicons.glyphMap> = {
+  APPOINTMENT_BOOKED: 'calendar-outline',
   APPOINTMENT_CONFIRMED: 'checkmark-circle-outline',
   APPOINTMENT_REMINDER: 'alarm-outline',
   APPOINTMENT_UPDATED: 'swap-horizontal-outline',
@@ -102,7 +103,7 @@ export default function NotificationsScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              icon="notifications-off-outline"
+              icon="notifications-outline"
               title="Chưa có thông báo nào"
               hint="Xác nhận và nhắc lịch hẹn, nhắc tiêm phòng sẽ được lưu ở đây."
             />

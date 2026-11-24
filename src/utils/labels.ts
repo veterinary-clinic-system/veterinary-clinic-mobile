@@ -93,7 +93,7 @@ export const GENDER_LABEL_VI: Record<Gender, string> = {
   [Gender.MALE]: 'Đực',
   [Gender.FEMALE]: 'Cái',
   [Gender.HERMAPHRODITE]: 'Lưỡng tính',
-  [Gender.ASEXUAL]: 'Vô tính',
+  [Gender.ASEXUAL]: 'Chưa rõ',
 };
 
 export const ROLE_LABEL_VI: Record<Role, string> = {

@@ -1,8 +1,6 @@
 // Mirrors veterinary-clinic-web/src/zones/public/pages/BookingPage.tsx (+ BookingSuccess).
 import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
-import { format, parseISO } from 'date-fns';
-import { vi } from 'date-fns/locale';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -13,7 +11,7 @@ import { StepBranch, StepConfirm, StepDoctor, StepPet, StepSchedule, StepService
 import { BookingForm, LAST_STEP, Step, STEP_LABELS, useBookingForm } from '@/booking/use-booking-form';
 import { PaymentStatus } from '@/types/enums';
 import { Button, Card, colors, radius, space, KeyboardScreen } from '@/ui';
-import { formatCurrency } from '@/utils/format';
+import { formatCurrency, formatWeekdayDateTimeVN } from '@/utils/format';
 
 export default function BookingScreen() {
   const params = useLocalSearchParams<{ petId?: string; doctorId?: string; branchId?: string; serviceId?: string }>();
@@ -82,7 +80,7 @@ function BookingSuccess({ form }: { form: BookingForm }) {
   const paid = status.data?.status === PaymentStatus.SUCCESS;
 
   const rows: [string, string | undefined][] = [
-    ['Thời gian', format(parseISO(appointment.startAt), 'HH:mm, EEEE dd/MM/yyyy', { locale: vi })],
+    ['Thời gian', formatWeekdayDateTimeVN(appointment.startAt)],
     ['Bác sĩ', appointment.doctor?.fullName ?? form.doctor.selected?.fullName ?? 'Phòng khám sắp xếp'],
     ['Chi nhánh', form.branch.selected?.branchName],
     ['Dịch vụ', form.service.selected?.item.itemName],

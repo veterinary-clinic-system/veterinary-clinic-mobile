@@ -12,7 +12,7 @@ import { COMMON_SYMPTOM_LABEL_VI, CommonSymptom, Gender, SlotStatus } from '@/ty
 import { DayAvailability } from '@/types/models';
 import { Button, colors, EmptyState, Field, Loading, radius, space } from '@/ui';
 import { GENDER_LABEL_VI, specializationLabel } from '@/utils/display';
-import { formatCurrency } from '@/utils/format';
+import { formatCurrency, formatWeekdayDateTimeVN } from '@/utils/format';
 import { petBreedLabel } from '@/utils/pet-display';
 import { slotFitsService } from './slot-fit';
 import { ANY_DOCTOR, BookingForm, MAX_PHOTOS, MAX_VIDEOS, UploadItem } from './use-booking-form';
@@ -222,7 +222,7 @@ export function StepSchedule({ schedule, service }: { schedule: BookingForm['sch
 
       {schedule.selectedSlot ? (
         <Text style={styles.picked} accessibilityLiveRegion="polite">
-          Đã chọn: {format(parseISO(schedule.selectedSlot.startAt), 'HH:mm, EEEE dd/MM/yyyy', { locale: vi })}
+          Đã chọn: {formatWeekdayDateTimeVN(schedule.selectedSlot.startAt)}
         </Text>
       ) : null}
     </View>
@@ -425,7 +425,7 @@ export function StepConfirm({ form }: { form: BookingForm }) {
     [
       'Thời gian',
       schedule.selectedSlot
-        ? format(parseISO(schedule.selectedSlot.startAt), 'HH:mm, EEEE dd/MM/yyyy', { locale: vi })
+        ? formatWeekdayDateTimeVN(schedule.selectedSlot.startAt)
         : undefined,
     ],
     ['Người đặt', `${owner.fullName} - ${owner.phone}${owner.email ? ` - ${owner.email}` : ''}`],

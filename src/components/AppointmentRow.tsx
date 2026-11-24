@@ -32,7 +32,7 @@ export function AppointmentRow({ appointment }: { appointment: Appointment }) {
         {appointment.pet?.name ? <Meta icon="paw-outline" text={appointment.pet.name} /> : null}
         {appointment.doctor?.fullName ? <Meta icon="medkit-outline" text={appointment.doctor.fullName} /> : null}
         {appointment.branch?.branchName ? (
-          <Meta icon="business-outline" text={appointment.branch.branchName} />
+          <Meta icon="business-outline" text={appointment.branch.branchName} lines={2} />
         ) : null}
       </View>
       <Ionicons name="chevron-forward" size={20} color={colors.muted} />
@@ -40,11 +40,19 @@ export function AppointmentRow({ appointment }: { appointment: Appointment }) {
   );
 }
 
-function Meta({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
+function Meta({
+  icon,
+  text,
+  lines = 1,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  text: string;
+  lines?: number;
+}) {
   return (
     <View style={styles.meta}>
       <Ionicons name={icon} size={14} color={colors.muted} />
-      <Text style={styles.metaText} numberOfLines={1}>
+      <Text style={styles.metaText} numberOfLines={lines}>
         {text}
       </Text>
     </View>

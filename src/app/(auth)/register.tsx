@@ -17,9 +17,13 @@ interface Values {
 
 function validate(v: Values): Partial<Record<keyof Values, string>> {
   const e: Partial<Record<keyof Values, string>> = {};
-  if (!v.fullName.trim()) e.fullName = 'Vui lòng nhập họ tên';
-  if (!v.phone.trim()) e.phone = 'Vui lòng nhập số điện thoại';
-  else if (!/^[0-9+\s-]{8,15}$/.test(v.phone.trim())) e.phone = 'Số điện thoại không hợp lệ';
+  const trimmedName = v.fullName.trim();
+  const trimmedPhone = v.phone.trim();
+  if (!trimmedName) e.fullName = 'Vui lòng nhập họ tên';
+  else if (trimmedName.length < 2) e.fullName = 'Họ tên phải có ít nhất 2 ký tự';
+  else if (trimmedName.length > 255) e.fullName = 'Họ tên không được vượt quá 255 ký tự';
+  if (!trimmedPhone) e.phone = 'Vui lòng nhập số điện thoại';
+  else if (!/^0\d{9}$/.test(trimmedPhone)) e.phone = 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0';
   if (v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = 'Email không hợp lệ';
   if (v.password.length < 6) e.password = 'Mật khẩu cần ít nhất 6 ký tự';
   if (v.confirmPassword !== v.password) e.confirmPassword = 'Mật khẩu xác nhận không khớp';

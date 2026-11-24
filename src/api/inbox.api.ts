@@ -2,6 +2,7 @@
 import { apiClient } from './client';
 
 export type OwnerNotificationType =
+  | 'APPOINTMENT_BOOKED'
   | 'APPOINTMENT_CONFIRMED'
   | 'APPOINTMENT_REMINDER'
   | 'APPOINTMENT_UPDATED'

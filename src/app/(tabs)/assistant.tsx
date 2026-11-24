@@ -13,6 +13,7 @@ import { filesApi } from '@/api/files.api';
 import { describeError } from '@/lib/errors';
 import { PRIORITY_COLOR_LABEL_VI, PriorityColor } from '@/types/enums';
 import { colors, radius, space, KeyboardScreen } from '@/ui';
+import { formatWeekdayDateTimeVN } from '@/utils/format';
 
 /** Khớp giới hạn của POST /ai-chat - báo lỗi tiếng Việt thay vì nhận 400 từ máy chủ. */
 const MAX_MESSAGE_LENGTH = 2000;
@@ -100,14 +101,7 @@ function RichText({ content, style }: { content: string; style: object }): React
 }
 
 function formatWhen(iso: string) {
-  return new Date(iso).toLocaleString('vi-VN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    weekday: 'long',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatWeekdayDateTimeVN(iso);
 }
 
 function BookingCard({ booking, notifications }: { booking: AiChatBooking; notifications: AiChatResponse['notifications'] }) {
@@ -333,16 +327,23 @@ export default function AssistantScreen() {
                 ))}
                 <RichText content={item.content} style={[styles.body, mine && styles.onPrimary]} />
                 {r?.booking ? <BookingCard booking={r.booking} notifications={r.notifications} /> : null}
-                {isLatest && r && r.quickReplies.length > 0 ? (
-                  <View style={styles.quick}>
-                    {r.quickReplies.map((reply) => (
-                      <Pressable key={reply} style={styles.chip} disabled={busy} onPress={() => void send(reply)} accessibilityRole="button">
-                        <Text style={styles.chipText}>{reply}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-                {isLatest && r?.suggestBooking && !r.booking ? (
+                {isLatest && r && r.quickReplies.length > 0 ? (() => {
+                  const isRed = r.triage?.priorityColor === 'RED';
+                  const uniqueReplies = Array.from(new Set(r.quickReplies)).filter(
+                    (reply) => !(isRed && reply.toLowerCase().includes('đặt lịch')),
+                  );
+                  if (uniqueReplies.length === 0) return null;
+                  return (
+                    <View style={styles.quick}>
+                      {uniqueReplies.map((reply) => (
+                        <Pressable key={reply} style={styles.chip} disabled={busy} onPress={() => void send(reply)} accessibilityRole="button">
+                          <Text style={styles.chipText}>{reply}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  );
+                })() : null}
+                {isLatest && r?.suggestBooking && !r.booking && r.triage?.priorityColor !== 'RED' ? (
                   <Text style={styles.link} onPress={() => router.push('/booking')}>
                     Hoặc tự chọn bác sĩ & giờ khám
                   </Text>
@@ -388,7 +389,7 @@ export default function AssistantScreen() {
         </Pressable>
         <TextInput
           style={styles.input}
-          placeholder="Mô tả triệu chứng hoặc hỏi trợ lý…"
+          placeholder="Hỏi trợ lý hoặc mô tả triệu chứng…"
           placeholderTextColor={colors.muted}
           value={input}
           onChangeText={setInput}
@@ -414,7 +415,7 @@ const styles = StyleSheet.create({
   counter: { alignSelf: 'flex-end', marginRight: 16, fontSize: 11, color: colors.muted },
   counterFull: { color: colors.danger },
   flex: { flex: 1 },
-  thread: { padding: space.md, gap: space.sm },
+  thread: { padding: space.md, paddingBottom: space.xl, gap: space.sm },
   row: { flexDirection: 'row' },
   right: { justifyContent: 'flex-end' },
   left: { justifyContent: 'flex-start' },

@@ -79,6 +79,7 @@ function ProfileForm({ profile }: { profile: OwnerProfile }) {
   const submit = () => {
     const next: Record<string, string> = {};
     if (fullName.trim().length < 2) next.fullName = 'Họ tên phải có ít nhất 2 ký tự';
+    else if (fullName.trim().length > 255) next.fullName = 'Họ tên không được vượt quá 255 ký tự';
     if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) next.email = 'Email không đúng định dạng';
     const dateOfBirth = toIsoDate(birthday);
     if (dateOfBirth === undefined) next.birthday = 'Nhập theo dạng ngày/tháng/năm, ví dụ 01/05/1990';
