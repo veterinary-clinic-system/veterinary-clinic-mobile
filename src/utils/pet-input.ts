@@ -1,3 +1,5 @@
+import { parseVnDateInput, todayLocalIso } from '@/utils/format';
+
 /**
  * Định dạng và giới hạn dữ liệu hồ sơ thú cưng - dùng chung cho màn Đặt lịch (thêm bé mới) và
  * Sửa hồ sơ, để hai nơi không đòi hai định dạng ngày khác nhau. Khớp giới hạn của API
@@ -18,21 +20,18 @@ export function toDisplayDate(iso: string | null | undefined): string {
 
 /**
  * "01/05/2023" -> "2023-05-01"; null khi bỏ trống, undefined khi sai định dạng, ở tương lai
- * hoặc quá MAX_PET_AGE_YEARS năm.
+ * hoặc quá MAX_PET_AGE_YEARS năm (tính theo lịch Việt Nam UTC+7).
  */
 export function toIsoDate(display: string, today: Date = new Date()): string | null | undefined {
-  const value = display.trim();
-  if (!value) return null;
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-  if (!match) return undefined;
-  const [, d, m, y] = match;
-  const date = new Date(Number(y), Number(m) - 1, Number(d));
-  if (date.getDate() !== Number(d) || date.getMonth() !== Number(m) - 1 || date > today) {
-    return undefined;
-  }
-  const earliest = new Date(today.getFullYear() - MAX_PET_AGE_YEARS, today.getMonth(), today.getDate());
-  if (date < earliest) return undefined;
-  return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  const iso = parseVnDateInput(display, today);
+  if (!iso) return iso;
+
+  const [ty, tm, td] = todayLocalIso(today).split('-').map(Number);
+  const earliestUtc = new Date(0);
+  earliestUtc.setUTCFullYear(ty - MAX_PET_AGE_YEARS, tm - 1, td);
+  const earliestKey = `${String(earliestUtc.getUTCFullYear()).padStart(4, '0')}-${String(earliestUtc.getUTCMonth() + 1).padStart(2, '0')}-${String(earliestUtc.getUTCDate()).padStart(2, '0')}`;
+  if (iso < earliestKey) return undefined;
+  return iso;
 }
 
 export const BIRTH_DATE_ERROR = `Nhập theo dạng ngày/tháng/năm (vd. ${BIRTH_DATE_PLACEHOLDER}), không sau hôm nay và không quá ${MAX_PET_AGE_YEARS} năm`;

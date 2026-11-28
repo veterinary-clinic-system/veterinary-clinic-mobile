@@ -1,6 +1,4 @@
 // The seven booking steps - mirrors veterinary-clinic-web/src/zones/public/booking/steps/*.
-import { format, parseISO } from 'date-fns';
-import { vi } from 'date-fns/locale';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -12,7 +10,14 @@ import { COMMON_SYMPTOM_LABEL_VI, CommonSymptom, Gender, SlotStatus } from '@/ty
 import { DayAvailability } from '@/types/models';
 import { Button, colors, EmptyState, Field, Loading, radius, space } from '@/ui';
 import { GENDER_LABEL_VI, specializationLabel } from '@/utils/display';
-import { formatCurrency, formatWeekdayDateTimeVN } from '@/utils/format';
+import {
+  formatCurrency,
+  formatDate,
+  formatDayMonth,
+  formatShortWeekday,
+  formatWeekdayDateTimeVN,
+  formatWeekdayDayMonth,
+} from '@/utils/format';
 import { petBreedLabel } from '@/utils/pet-display';
 import { slotFitsService } from './slot-fit';
 import { ANY_DOCTOR, BookingForm, MAX_PHOTOS, MAX_VIDEOS, UploadItem } from './use-booking-form';
@@ -109,7 +114,7 @@ export function StepSchedule({ schedule, service }: { schedule: BookingForm['sch
     <View style={styles.stack}>
       <Heading
         title="Chọn ngày và giờ khám"
-        hint={`Lịch hẹn sớm nhất là ngày mai (${format(schedule.earliestBookable, 'dd/MM/yyyy')}). Cần khám trong hôm nay, vui lòng đến trực tiếp phòng khám.`}
+        hint={`Lịch hẹn sớm nhất là ngày mai (${formatDate(schedule.earliestBookable)}). Cần khám trong hôm nay, vui lòng đến trực tiếp phòng khám.`}
       />
       {service.selected ? (
         <Text style={styles.muted}>
@@ -152,14 +157,14 @@ export function StepSchedule({ schedule, service }: { schedule: BookingForm['sch
                   key={d.date}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={`${format(parseISO(d.date), 'EEEE dd/MM', { locale: vi })}, ${free} giờ trống`}
+                  accessibilityLabel={`${formatWeekdayDayMonth(d.date)}, ${free} giờ trống`}
                   onPress={() => setDayDate(d.date)}
                   style={[styles.day, active && styles.dayActive]}
                 >
                   <Text style={[styles.dayName, active && styles.onPrimary]}>
-                    {format(parseISO(d.date), 'EEE', { locale: vi })}
+                    {formatShortWeekday(d.date)}
                   </Text>
-                  <Text style={[styles.dayNum, active && styles.onPrimary]}>{format(parseISO(d.date), 'dd/MM')}</Text>
+                  <Text style={[styles.dayNum, active && styles.onPrimary]}>{formatDayMonth(d.date)}</Text>
                   <Text style={[styles.dayFree, active && styles.onPrimary]}>
                     {!d.isBranchOpen ? 'Nghỉ' : `${free} trống`}
                   </Text>

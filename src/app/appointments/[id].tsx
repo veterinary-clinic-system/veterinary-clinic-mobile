@@ -1,8 +1,6 @@
 // Mirrors veterinary-clinic-web/src/zones/owner/pages/MyAppointmentDetailPage.tsx
 // (+ CancelAppointmentDialog and MessageDoctorButton).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
-import { vi } from 'date-fns/locale';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -16,7 +14,7 @@ import { MESSAGEABLE_APPOINTMENT_STATUSES } from '@/messaging/shared';
 import { AppointmentStatus, COMMON_SYMPTOM_LABEL_VI } from '@/types/enums';
 import { Appointment } from '@/types/models';
 import { Badge, Button, Card, colors, ErrorState, Field, Loading, radius, space } from '@/ui';
-import { formatCurrency, formatDateTime } from '@/utils/format';
+import { formatCurrency, formatDateTime, formatWeekdayDateTimeVN } from '@/utils/format';
 import { APPOINTMENT_STATUS_LABEL_VI } from '@/utils/labels';
 import { APPOINTMENT_STATUS_TONE, canCancel } from '@/utils/tones';
 
@@ -65,11 +63,7 @@ export default function AppointmentDetailScreen() {
       <Stack.Screen options={{ title: 'Chi tiết lịch hẹn' }} />
       <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.head}>
-          <Text style={styles.title}>
-            {format(parseISO(a.startAt), 'HH:mm, EEEE dd/MM/yyyy', {
-              locale: vi,
-            })}
-          </Text>
+          <Text style={styles.title}>{formatWeekdayDateTimeVN(a.startAt)}</Text>
           <Text style={styles.muted}>
             {service}
             {a.pet?.name ? ` · ${a.pet.name}` : ''}

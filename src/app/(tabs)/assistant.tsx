@@ -153,16 +153,34 @@ export default function AssistantScreen() {
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [draft, setDraft] = useState<AiChatDraft | undefined>();
   const [error, setError] = useState<string | null>(null);
   const list = useRef<FlatList<DisplayMessage>>(null);
+  const sessionEpochRef = useRef(0);
 
   const queryClient = useQueryClient();
   const mutation = useMutation({ mutationFn: aiChatApi.send });
-  const busy = mutation.isPending || uploading;
+  const busy = isSending || uploading;
+
+  const startNewSession = () => {
+    // Tăng epoch để mọi kết quả upload hoặc phản hồi AI từ phiên cũ còn in-flight đều bị bỏ qua.
+    sessionEpochRef.current += 1;
+    setMessages([WELCOME]);
+    setSessionId(undefined);
+    setDraft(undefined);
+    setInput('');
+    setAttachments([]);
+    setError(null);
+    setUploading(false);
+    setIsSending(false);
+    mutation.reset();
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const pick = async () => {
+    const pickEpoch = sessionEpochRef.current;
     const images = attachments.filter((a) => a.type === 'image').length;
     const videos = attachments.filter((a) => a.type === 'video').length;
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -171,7 +189,7 @@ export default function AssistantScreen() {
       selectionLimit: MAX_IMAGES + MAX_VIDEOS - images - videos,
       quality: 0.8,
     });
-    if (result.canceled) return;
+    if (result.canceled || sessionEpochRef.current !== pickEpoch) return;
     let i = images;
     let v = videos;
     const accepted: Attachment[] = [];
@@ -202,15 +220,20 @@ export default function AssistantScreen() {
       setError(`Tin nhắn quá dài - bạn vui lòng rút gọn dưới ${MAX_MESSAGE_LENGTH.toLocaleString('vi-VN')} ký tự.`);
       return;
     }
-    if ((!trimmed && attachments.length === 0) || busy) return;
+    const pendingAttachments = attachments;
+    if ((!trimmed && pendingAttachments.length === 0) || busy) return;
+
+    const requestEpoch = sessionEpochRef.current;
+    const currentSessionId = sessionId;
+    const currentDraft = draft;
     setError(null);
 
     let media = { images: [] as string[], videos: [] as string[] };
-    if (attachments.length > 0) {
+    if (pendingAttachments.length > 0) {
       setUploading(true);
       try {
         const uploaded = await Promise.all(
-          attachments.map(async (a) => ({
+          pendingAttachments.map(async (a) => ({
             type: a.type,
             url: (
               await filesApi.upload(a.type === 'image' ? 'symptom-photos' : 'symptom-videos', {
@@ -221,18 +244,24 @@ export default function AssistantScreen() {
             ).url,
           })),
         );
+        if (sessionEpochRef.current !== requestEpoch) return;
         media = {
           images: uploaded.filter((u) => u.type === 'image').map((u) => u.url),
           videos: uploaded.filter((u) => u.type === 'video').map((u) => u.url),
         };
         setAttachments([]);
       } catch (e) {
+        if (sessionEpochRef.current !== requestEpoch) return;
         setError(describeError(e, 'Không tải lên được ảnh/video. Vui lòng thử lại.'));
         return;
       } finally {
-        setUploading(false);
+        if (sessionEpochRef.current === requestEpoch) {
+          setUploading(false);
+        }
       }
     }
+
+    if (sessionEpochRef.current !== requestEpoch) return;
 
     const content = trimmed || (media.videos.length > 0 ? 'Em gửi video tình trạng của bé' : 'Em gửi ảnh triệu chứng của bé');
     const userMessageId = nextId();
@@ -247,21 +276,26 @@ export default function AssistantScreen() {
       },
     ]);
     setInput('');
+    setIsSending(true);
     mutation.mutate(
-      { sessionId, message: content, images: media.images, videos: media.videos, draft },
+      { sessionId: currentSessionId, message: content, images: media.images, videos: media.videos, draft: currentDraft },
       {
         onSuccess: (response) => {
-          setSessionId(response.sessionId);
-          setDraft(response.draft);
           if (response.booking) {
             // Trợ lý vừa tạo lịch (và có thể cả hồ sơ bé mới): danh sách lịch/bé đang cache phải
             // tải lại, nếu không khách mở "Lịch hẹn" sẽ không thấy lịch vừa đặt.
             void queryClient.invalidateQueries({ queryKey: ['appointments'] });
             void queryClient.invalidateQueries({ queryKey: ['pets', 'mine'] });
           }
+          if (sessionEpochRef.current !== requestEpoch) return;
+          setIsSending(false);
+          setSessionId(response.sessionId);
+          setDraft(response.draft);
           setMessages((prev) => [...prev, { id: nextId(), role: 'assistant', content: response.reply, response }]);
         },
         onError: (e) => {
+          if (sessionEpochRef.current !== requestEpoch) return;
+          setIsSending(false);
           // Không giữ bong bóng của tin gửi thất bại; trả chữ về ô nhập để sửa/gửi lại.
           setMessages((prev) => prev.filter((m) => m.id !== userMessageId));
           setInput(trimmed);
@@ -275,6 +309,24 @@ export default function AssistantScreen() {
 
   return (
     <KeyboardScreen>
+      <View style={styles.sessionBar}>
+        <View style={styles.sessionMeta}>
+          <Ionicons name="sparkles-outline" size={16} color={colors.primaryDark} />
+          <Text style={styles.sessionLabel} numberOfLines={1}>
+            {sessionId ? 'Đang trong phiên tư vấn' : 'Trợ lý AI VetCare'}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Bắt đầu phiên trò chuyện mới"
+          onPress={startNewSession}
+          hitSlop={8}
+          style={({ pressed }) => [styles.newSessionBtn, pressed && styles.newSessionBtnPressed]}
+        >
+          <Ionicons name="refresh-outline" size={16} color={colors.primaryDark} />
+          <Text style={styles.newSessionText}>Phiên mới</Text>
+        </Pressable>
+      </View>
       <FlatList
         ref={list}
         data={messages}
@@ -412,6 +464,32 @@ export default function AssistantScreen() {
 }
 
 const styles = StyleSheet.create({
+  sessionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  sessionMeta: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flex: 1 },
+  sessionLabel: { fontSize: 13, fontWeight: '600', color: colors.text, flexShrink: 1 },
+  newSessionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  newSessionBtnPressed: { opacity: 0.75 },
+  newSessionText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
   counter: { alignSelf: 'flex-end', marginRight: 16, fontSize: 11, color: colors.muted },
   counterFull: { color: colors.danger },
   flex: { flex: 1 },

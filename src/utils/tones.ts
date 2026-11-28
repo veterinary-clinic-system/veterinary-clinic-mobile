@@ -2,6 +2,7 @@
 // APPOINTMENT_STATUS_TONE / INVOICE_STATUS_VARIANT / vaccinationDueClasses.
 import { AppointmentStatus, InvoiceStatus, VaccinationDueStatus } from '@/types/enums';
 import type { Tone } from '@/ui';
+import { startOfVnDay } from '@/utils/format';
 
 export const APPOINTMENT_STATUS_TONE: Record<AppointmentStatus, Tone> = {
   [AppointmentStatus.PENDING]: 'warning',
@@ -39,7 +40,7 @@ export function appointmentGroupOf(
 ): AppointmentGroup {
   if (status === AppointmentStatus.COMPLETED) return 'completed';
   if (status === AppointmentStatus.CANCELLED || status === AppointmentStatus.NO_SHOW) return 'cancelled';
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfToday = startOfVnDay(now);
   const missed =
     (status === AppointmentStatus.PENDING || status === AppointmentStatus.CONFIRMED) &&
     new Date(startAt) < startOfToday;

@@ -2,7 +2,6 @@
 // signed-in PET_OWNER: the owner's phone/name come from /users/me (no phone lookup),
 // handoff values arrive as route params, and files come from expo-image-picker.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { addDays, addWeeks, format, parseISO, startOfDay, subWeeks } from 'date-fns';
 import { isAxiosError } from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
@@ -17,6 +16,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { describeError } from '@/lib/errors';
 import { CommonSymptom, Gender, SlotStatus } from '@/types/enums';
 import { Appointment, SlotInfo } from '@/types/models';
+import { addVnDays, addVnWeeks, todayLocalIso } from '@/utils/format';
 import { BIRTH_DATE_ERROR, toIsoDate, weightError } from '@/utils/pet-input';
 
 export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -78,13 +78,13 @@ export function useBookingForm(handoff: BookingHandoff) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  // Read the clock once per booking session (rendering must stay pure).
-  const [today] = useState(() => startOfDay(new Date()));
+  // Read the clock once per booking session in VN timezone (rendering must stay pure).
+  const [todayKey] = useState(() => todayLocalIso());
   const [step, setStep] = useState<Step>(1);
   const [branchId, setBranchId] = useState(handoff.branchId ?? '');
   const [doctorId, setDoctorId] = useState<string | null>(handoff.doctorId ?? null);
   const [serviceId, setServiceId] = useState(handoff.serviceId ?? '');
-  const [weekOf, setWeekOf] = useState(() => format(addDays(startOfDay(new Date()), 1), 'yyyy-MM-dd'));
+  const [weekOf, setWeekOf] = useState(() => addVnDays(todayKey, 1));
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
   const [petMode, setPetMode] = useState<PetMode>('existing');
   const [petId, setPetId] = useState(handoff.petId ?? '');
@@ -137,8 +137,8 @@ export function useBookingForm(handoff: BookingHandoff) {
   const ownerFullName = me.data?.fullName ?? '';
   const email = me.data?.email ?? '';
 
-  const earliestBookable = addDays(today, 1);
-  const canGoPrevWeek = subWeeks(parseISO(weekOf), 1) >= today;
+  const earliestBookable = addVnDays(todayKey, 1);
+  const canGoPrevWeek = addVnWeeks(weekOf, -1) >= todayKey;
 
   const newPetErrors: { weight?: string; birthDate?: string } = {};
   // Cùng định dạng ngày/tháng/năm và cùng giới hạn với màn Sửa hồ sơ (utils/pet-input).
@@ -171,8 +171,7 @@ export function useBookingForm(handoff: BookingHandoff) {
   })();
 
   function goToWeek(direction: 'prev' | 'next') {
-    const base = parseISO(weekOf);
-    setWeekOf(format(direction === 'prev' ? subWeeks(base, 1) : addWeeks(base, 1), 'yyyy-MM-dd'));
+    setWeekOf((current) => addVnWeeks(current, direction === 'prev' ? -1 : 1));
   }
 
   async function pickMedia(kind: 'photo' | 'video') {

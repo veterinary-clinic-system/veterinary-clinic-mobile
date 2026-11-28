@@ -27,8 +27,9 @@ import { describeError } from '@/lib/errors';
 import { formatDayDivider, formatMessageTime } from '@/messaging/format';
 import { appendMessageToCache, newestFirstMessages } from '@/messaging/shared';
 import { colors, ErrorState, Loading, radius, space, KeyboardScreen } from '@/ui';
+import { toVnDateKey } from '@/utils/format';
 
-const dayKey = (value: string) => new Date(value).toDateString();
+const dayKey = (value: string) => toVnDateKey(value);
 
 export default function ThreadScreen() {
   const { id, answerCall } = useLocalSearchParams<{ id: string; answerCall?: string }>();
