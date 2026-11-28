@@ -68,6 +68,11 @@
         "expo-build-properties",
         {
           "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enablePngCrunchInReleaseBuilds": true,
+            "gifEnabled": false,
+            "webpEnabled": false,
             "extraProguardRules": "-keep class org.webrtc.** { *; }\n-dontwarn org.webrtc.**\n-keep class org.jni_zero.** { *; }\n-dontwarn org.jni_zero.**"
           }
         }

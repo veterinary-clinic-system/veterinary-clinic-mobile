@@ -7,34 +7,53 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "environment": "development",
       "android": {
         "buildType": "apk"
       },
       "env": {
+        "APP_BUILD_PROFILE": "development",
         "EXPO_PUBLIC_API_BASE_URL": "http://10.0.2.2:3010/api/v1"
       },
       "channel": "development"
     },
     "preview": {
+      "developmentClient": false,
       "distribution": "internal",
       "environment": "preview",
       "android": {
         "buildType": "apk"
       },
+      "env": {
+        "APP_BUILD_PROFILE": "preview",
+        "EX_DEV_CLIENT_NETWORK_INSPECTOR": "false"
+      },
       "channel": "preview"
     },
     "production": {
+      "developmentClient": false,
       "autoIncrement": true,
+      "environment": "production",
       "channel": "production",
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "APP_BUILD_PROFILE": "production",
+        "EX_DEV_CLIENT_NETWORK_INSPECTOR": "false"
       }
     },
     "production-apk": {
       "extends": "production",
+      "developmentClient": false,
       "distribution": "internal",
+      "environment": "production",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "APP_BUILD_PROFILE": "production-apk",
+        "EX_DEV_CLIENT_NETWORK_INSPECTOR": "false"
       },
       "channel": "production"
     }
