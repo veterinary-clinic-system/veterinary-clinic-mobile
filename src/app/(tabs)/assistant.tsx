@@ -11,9 +11,10 @@ import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, Text
 import { AiChatBooking, AiChatDraft, aiChatApi, AiChatResponse } from '@/api/assistant.api';
 import { filesApi } from '@/api/files.api';
 import { describeError } from '@/lib/errors';
-import { PRIORITY_COLOR_LABEL_VI, PriorityColor } from '@/types/enums';
+import { PRIORITY_COLOR_LABEL_VI } from '@/types/enums';
 import { colors, radius, space, KeyboardScreen } from '@/ui';
 import { formatWeekdayDateTimeVN } from '@/utils/format';
+import { TRIAGE_COLOR_HEX } from '@/utils/tones';
 
 /** Khớp giới hạn của POST /ai-chat - báo lỗi tiếng Việt thay vì nhận 400 từ máy chủ. */
 const MAX_MESSAGE_LENGTH = 2000;
@@ -55,13 +56,7 @@ const QUICK_ACTIONS = [
   { label: 'Lịch tái khám', message: 'Kiểm tra lịch tái khám cho bé' },
 ];
 
-const TRIAGE_COLORS: Record<PriorityColor, string> = {
-  [PriorityColor.RED]: '#dc2626',
-  [PriorityColor.ORANGE]: '#ea580c',
-  [PriorityColor.YELLOW]: '#ca8a04',
-  [PriorityColor.GREEN]: '#16a34a',
-  [PriorityColor.BLUE]: '#2563eb',
-};
+const TRIAGE_COLORS = TRIAGE_COLOR_HEX;
 
 const CHANNEL_LABEL: Record<string, string> = { ZALO: 'Zalo', EMAIL: 'Gmail', SMS: 'SMS', PUSH: 'Thông báo app' };
 

@@ -40,6 +40,7 @@ export interface ChatMessage {
   kind: MessageKind;
   body: string | null;
   imageUrl: string | null;
+  imageUrls?: string[] | null;
   createdAt: string;
   call: {
     id: string;
@@ -50,6 +51,17 @@ export interface ChatMessage {
     endedAt: string | null;
     endReason: string | null;
   } | null;
+}
+
+export function resolveMessageImages(
+  message: Pick<ChatMessage, 'imageUrl' | 'imageUrls'>,
+): string[] {
+  const list = Array.isArray(message.imageUrls)
+    ? message.imageUrls.filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
+    : [];
+  if (list.length > 0) return list;
+  const single = message.imageUrl?.trim();
+  return single ? [single] : [];
 }
 
 export interface RtcIceServer {
@@ -90,7 +102,7 @@ export const messagingApi = {
 
   send: async (
     conversationId: string,
-    payload: { body?: string; imageUrl?: string },
+    payload: { body?: string; imageUrl?: string; imageUrls?: string[] },
   ): Promise<ChatMessage> =>
     (await apiClient.post(`/messaging/conversations/${conversationId}/messages`, payload)).data,
 

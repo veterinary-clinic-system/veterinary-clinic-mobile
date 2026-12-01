@@ -46,16 +46,16 @@ export enum PriorityColor {
   RED = 'RED',
   ORANGE = 'ORANGE',
   YELLOW = 'YELLOW',
-  GREEN = 'GREEN',
   BLUE = 'BLUE',
+  GREEN = 'GREEN',
 }
 
 export const PRIORITY_COLOR_LABEL_VI: Record<PriorityColor, string> = {
   [PriorityColor.RED]: 'Đỏ - Cấp cứu',
   [PriorityColor.ORANGE]: 'Cam - Khẩn cấp',
   [PriorityColor.YELLOW]: 'Vàng - Cần theo dõi',
-  [PriorityColor.GREEN]: 'Xanh lá - Nhẹ',
-  [PriorityColor.BLUE]: 'Xanh dương - Định kỳ',
+  [PriorityColor.BLUE]: 'Xanh dương - Nhẹ',
+  [PriorityColor.GREEN]: 'Xanh lá - Định kỳ',
 };
 
 export enum CommonSymptom {

@@ -1,14 +1,14 @@
 // Mirrors veterinary-clinic-web/src/zones/public/pages/BookingPage.tsx (+ BookingSuccess).
-import { useQuery } from '@tanstack/react-query';
-import * as Clipboard from 'expo-clipboard';
-import { Image } from 'expo-image';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { appointmentsApi } from '@/api/appointments.api';
 import { StepBranch, StepConfirm, StepDoctor, StepPet, StepSchedule, StepService, StepSymptoms } from '@/booking/steps';
 import { BookingForm, LAST_STEP, Step, STEP_LABELS, useBookingForm } from '@/booking/use-booking-form';
+import { SepayQrDetails } from '@/components/SepayQrDetails';
 import { PaymentStatus } from '@/types/enums';
 import { Button, Card, colors, radius, space, KeyboardScreen } from '@/ui';
 import { formatCurrency, formatWeekdayDateTimeVN } from '@/utils/format';
@@ -69,15 +69,25 @@ export default function BookingScreen() {
 }
 
 function BookingSuccess({ form }: { form: BookingForm }) {
+  const queryClient = useQueryClient();
   const appointment = form.result.booking!;
   const { payment } = form;
   const status = useQuery({
     queryKey: ['public-sepay-ticket', payment.ticket?.paymentId],
     queryFn: () => appointmentsApi.publicPaymentStatus(payment.ticket!.paymentId),
     enabled: !!payment.ticket,
-    refetchInterval: (q) => (q.state.data?.status === PaymentStatus.PENDING ? 3_000 : false),
+    refetchInterval: (q) => {
+      const currentStatus = q.state.data?.status;
+      return !currentStatus || currentStatus === PaymentStatus.PENDING ? 3_000 : false;
+    },
   });
   const paid = status.data?.status === PaymentStatus.SUCCESS;
+
+  useEffect(() => {
+    if (paid) {
+      void queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    }
+  }, [paid, queryClient]);
 
   const rows: [string, string | undefined][] = [
     ['Thời gian', formatWeekdayDateTimeVN(appointment.startAt)],
@@ -123,25 +133,10 @@ function BookingSuccess({ form }: { form: BookingForm }) {
                 <Text style={styles.muted}>Phòng khám đã nhận {formatCurrency(payment.ticket.amount)}.</Text>
               </>
             ) : (
-              <>
-                <Text style={styles.strong}>Quét mã để thanh toán {formatCurrency(payment.ticket.amount)}</Text>
-                <Image
-                  source={{ uri: payment.ticket.qrImageUrl }}
-                  style={styles.qr}
-                  contentFit="contain"
-                  accessibilityLabel="Mã QR thanh toán phí đặt lịch"
-                />
-                <Text style={styles.muted}>Nội dung chuyển khoản</Text>
-                <Text style={styles.mono} selectable>
-                  {payment.ticket.transferContent}
-                </Text>
-                <Button
-                  title="Sao chép nội dung"
-                  variant="secondary"
-                  onPress={() => void Clipboard.setStringAsync(payment.ticket!.transferContent)}
-                />
-                <Text style={styles.muted}>Hệ thống đang tự động chờ xác nhận thanh toán.</Text>
-              </>
+              <SepayQrDetails
+                ticket={payment.ticket}
+                accessibilityLabel="Mã QR thanh toán phí đặt lịch"
+              />
             )}
           </Card>
         )}
@@ -176,11 +171,8 @@ const styles = StyleSheet.create({
   checkMark: { fontSize: 32, color: colors.primaryDark, fontWeight: '700' },
   title: { fontSize: 22, fontWeight: '700', color: colors.text },
   row: { gap: 2 },
-  strong: { fontSize: 15, fontWeight: '600', color: colors.text },
   body: { fontSize: 15, color: colors.text },
   muted: { fontSize: 13, color: colors.muted },
   error: { fontSize: 14, color: colors.danger },
   paid: { fontSize: 17, fontWeight: '700', color: colors.primaryDark },
-  qr: { width: 220, height: 220, alignSelf: 'center' },
-  mono: { fontFamily: 'monospace', fontSize: 15, fontWeight: '700', color: colors.text },
 });

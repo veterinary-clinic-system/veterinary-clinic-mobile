@@ -6,7 +6,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { messagingApi, messagingKeys } from '@/api/messaging.api';
 import { Avatar } from '@/components/Avatar';
 import { describeError } from '@/lib/errors';
-import { formatListTime } from '@/messaging/format';
+import { formatConversationPreview, formatListTime } from '@/messaging/format';
 import { Button, Card, colors, EmptyState, ErrorState, Loading, radius, space } from '@/ui';
 
 export default function MessagesScreen() {
@@ -53,7 +53,7 @@ export default function MessagesScreen() {
             </View>
             <View style={styles.line}>
               <Text style={[styles.preview, item.unreadCount > 0 && styles.unreadPreview]} numberOfLines={1}>
-                {item.lastMessagePreview ?? 'Chưa có tin nhắn'}
+                {formatConversationPreview(item.lastMessagePreview)}
               </Text>
               {item.unreadCount > 0 ? (
                 <View style={styles.badge}>

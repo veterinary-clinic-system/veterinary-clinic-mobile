@@ -33,3 +33,8 @@ export function formatDayDivider(value: string, now: Date = new Date()): string 
 export function formatMessageTime(value: string): string {
   return formatTime(value);
 }
+
+export function formatConversationPreview(preview: string | null | undefined): string {
+  const trimmed = preview?.trim();
+  return trimmed ? trimmed : 'Chưa có tin nhắn';
+}

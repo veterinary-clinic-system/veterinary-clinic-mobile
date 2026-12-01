@@ -9,6 +9,7 @@ import { Avatar } from '@/components/Avatar';
 import { describeError } from '@/lib/errors';
 import { Card, colors, EmptyState, ErrorState, Loading, space } from '@/ui';
 import { formatDate } from '@/utils/format';
+import { displayPetName } from '@/utils/pet-display';
 
 export default function NewConversationScreen() {
   const queryClient = useQueryClient();
@@ -58,7 +59,9 @@ export default function NewConversationScreen() {
               <Avatar name={item.counterpart.fullName} uri={item.counterpart.avatarUrl} size={48} />
               <View style={styles.flex}>
                 <Text style={styles.name}>{item.counterpart.fullName}</Text>
-                {item.petNames.length > 0 ? <Text style={styles.muted}>Đã khám: {item.petNames.join(', ')}</Text> : null}
+                {item.petNames.length > 0 ? (
+                  <Text style={styles.muted}>Đã khám: {item.petNames.map(displayPetName).join(', ')}</Text>
+                ) : null}
                 {item.lastVisitAt ? <Text style={styles.muted}>Lần khám gần nhất {formatDate(item.lastVisitAt)}</Text> : null}
               </View>
             </Card>

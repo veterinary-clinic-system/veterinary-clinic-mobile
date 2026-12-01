@@ -11,12 +11,20 @@ import { messagingApi, messagingKeys } from '@/api/messaging.api';
 import { InfoRows } from '@/components/InfoRows';
 import { describeError } from '@/lib/errors';
 import { MESSAGEABLE_APPOINTMENT_STATUSES } from '@/messaging/shared';
-import { AppointmentStatus, COMMON_SYMPTOM_LABEL_VI } from '@/types/enums';
+import { InvoicePayButton } from '@/pets/InvoicePayButton';
+import { AppointmentStatus, COMMON_SYMPTOM_LABEL_VI, PRIORITY_COLOR_LABEL_VI } from '@/types/enums';
 import { Appointment } from '@/types/models';
 import { Badge, Button, Card, colors, ErrorState, Field, Loading, radius, space } from '@/ui';
+import {
+  canPayAppointment,
+  paymentMethodSummaryLabel,
+  paymentStatusLabel,
+  paymentStatusTone,
+} from '@/utils/appointment-payment';
 import { formatCurrency, formatDateTime, formatWeekdayDateTimeVN } from '@/utils/format';
 import { APPOINTMENT_STATUS_LABEL_VI } from '@/utils/labels';
-import { APPOINTMENT_STATUS_TONE, canCancel } from '@/utils/tones';
+import { petDisplayName } from '@/utils/pet-input';
+import { APPOINTMENT_STATUS_TONE, canCancel, TRIAGE_TONE } from '@/utils/tones';
 
 const MIN_REASON_LENGTH = 3;
 
@@ -57,6 +65,11 @@ export default function AppointmentDetailScreen() {
   const service = a.service?.item.itemName ?? 'Khám thú y';
   const hasSymptoms =
     a.commonSymptoms.length > 0 || !!a.otherSymptoms || a.photoUrls.length > 0 || a.videoUrls.length > 0;
+  const payment = a.paymentSummary;
+  const paymentLabel = paymentStatusLabel(payment, status);
+  const paymentTone = paymentStatusTone(payment);
+  const paymentMethodLabel = paymentMethodSummaryLabel(payment, { detailed: true });
+  const payable = canPayAppointment(a);
 
   return (
     <>
@@ -66,12 +79,21 @@ export default function AppointmentDetailScreen() {
           <Text style={styles.title}>{formatWeekdayDateTimeVN(a.startAt)}</Text>
           <Text style={styles.muted}>
             {service}
-            {a.pet?.name ? ` · ${a.pet.name}` : ''}
+            {a.pet ? ` · ${petDisplayName(a.pet)}` : ''}
           </Text>
-          <Badge
-            label={APPOINTMENT_STATUS_LABEL_VI[status]}
-            tone={APPOINTMENT_STATUS_TONE[status] ?? 'neutral'}
-          />
+          <View style={styles.chips}>
+            <Badge
+              label={APPOINTMENT_STATUS_LABEL_VI[status]}
+              tone={APPOINTMENT_STATUS_TONE[status] ?? 'neutral'}
+            />
+            {paymentLabel ? <Badge label={paymentLabel} tone={paymentTone} /> : null}
+            {a.priorityColor ? (
+              <Badge
+                label={PRIORITY_COLOR_LABEL_VI[a.priorityColor]}
+                tone={TRIAGE_TONE[a.priorityColor] ?? 'neutral'}
+              />
+            ) : null}
+          </View>
         </View>
 
         <View style={styles.actions}>
@@ -137,11 +159,48 @@ export default function AppointmentDetailScreen() {
           />
         </Card>
 
+        {payment?.invoiceId || paymentLabel ? (
+          <Card>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardTitle}>Thanh toán</Text>
+              {paymentLabel ? <Badge label={paymentLabel} tone={paymentTone} /> : null}
+            </View>
+            {payment?.invoiceId ? (
+              <>
+                <InfoRows
+                  rows={[
+                    { label: 'Mã hóa đơn', value: payment.invoiceCode },
+                    { label: 'Phương thức', value: paymentMethodLabel ?? 'Chưa ghi nhận' },
+                    { label: 'Tổng cộng', value: formatCurrency(payment.totalAmount) },
+                    { label: 'Đã thanh toán', value: formatCurrency(payment.paidAmount) },
+                    ...(payment.remainingAmount > 0
+                      ? [{ label: 'Còn lại', value: formatCurrency(payment.remainingAmount) }]
+                      : []),
+                    ...(payment.paidAt ? [{ label: 'Thanh toán lúc', value: formatDateTime(payment.paidAt) }] : []),
+                  ]}
+                />
+                {payable ? (
+                  <InvoicePayButton
+                    invoiceId={payment.invoiceId}
+                    petId={a.petId}
+                    appointmentId={a.id}
+                    title="Thanh toán bằng mã QR"
+                  />
+                ) : null}
+              </>
+            ) : (
+              <Text style={styles.muted}>
+                Chưa xuất hóa đơn cho lịch hẹn này. Hóa đơn sẽ được tạo khi bạn thanh toán trước hoặc hoàn tất buổi khám.
+              </Text>
+            )}
+          </Card>
+        ) : null}
+
         <Card onPress={a.petId ? () => router.push(`/pets/${a.petId}`) : undefined}>
           <Text style={styles.cardTitle}>Thú cưng</Text>
           <InfoRows
             rows={[
-              { label: 'Tên', value: a.pet?.name },
+              { label: 'Tên', value: a.pet ? petDisplayName(a.pet) : null },
               { label: 'Giống', value: a.pet?.breed?.breedName },
               { label: 'Loài', value: a.pet?.breed?.species?.speciesName },
             ]}
@@ -342,6 +401,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   alertTitle: { fontWeight: '700', color: colors.danger },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   cardTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   thumb: {

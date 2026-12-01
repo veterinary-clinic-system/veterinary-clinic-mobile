@@ -21,7 +21,7 @@ import {
 import { petBreedLabel } from '@/utils/pet-display';
 import { slotFitsService } from './slot-fit';
 import { ANY_DOCTOR, BookingForm, MAX_PHOTOS, MAX_VIDEOS, UploadItem } from './use-booking-form';
-import { BIRTH_DATE_PLACEHOLDER, PET_NAME_MAX_LENGTH } from '@/utils/pet-input';
+import { BIRTH_DATE_PLACEHOLDER, PET_NAME_MAX_LENGTH, petDisplayName } from '@/utils/pet-input';
 
 function Heading({ title, hint }: { title: string; hint?: string }) {
   return (
@@ -264,24 +264,28 @@ export function StepPet({ owner, pet }: { owner: BookingForm['owner']; pet: Book
       )}
 
       {pet.mode === 'existing' ? (
-        (pet.myPets ?? []).map((p) => (
-          <Choice key={p.id} selected={pet.id === p.id} onPress={() => pet.setId(p.id)} accessibilityLabel={p.name}>
-            <View style={styles.row}>
-              <Avatar name={p.name} uri={p.avatarUrl} size={44} />
-              <View style={styles.flex}>
-                <Text style={styles.strong}>{p.name}</Text>
-                <Text style={styles.muted}>{petBreedLabel(p)}</Text>
+        (pet.myPets ?? []).map((p) => {
+          const displayName = petDisplayName(p);
+          return (
+            <Choice key={p.id} selected={pet.id === p.id} onPress={() => pet.setId(p.id)} accessibilityLabel={displayName}>
+              <View style={styles.row}>
+                <Avatar name={displayName} uri={p.avatarUrl} size={44} />
+                <View style={styles.flex}>
+                  <Text style={styles.strong}>{displayName}</Text>
+                  <Text style={styles.muted}>{petBreedLabel(p)}</Text>
+                </View>
               </View>
-            </View>
-          </Choice>
-        ))
+            </Choice>
+          );
+        })
       ) : (
         <View style={styles.stack}>
           <Field
-            label="Tên thú cưng"
+            label="Tên thú cưng *"
             value={pet.newPet.name}
             maxLength={PET_NAME_MAX_LENGTH}
             onChangeText={(name) => pet.updateNewPet({ name })}
+            error={pet.newPetErrors.name}
           />
           <SelectField
             label="Loài"
@@ -436,7 +440,13 @@ export function StepConfirm({ form }: { form: BookingForm }) {
     ['Người đặt', `${owner.fullName} - ${owner.phone}${owner.email ? ` - ${owner.email}` : ''}`],
     [
       'Thú cưng',
-      pet.mode === 'existing' ? pet.selectedExisting?.name : pet.newPet.name ? `${pet.newPet.name} (thú cưng mới)` : undefined,
+      pet.mode === 'existing'
+        ? pet.selectedExisting
+          ? petDisplayName(pet.selectedExisting)
+          : undefined
+        : pet.newPet.name.trim()
+          ? `${pet.newPet.name.trim()} (thú cưng mới)`
+          : undefined,
     ],
     ['Triệu chứng', symptoms.common.length > 0 ? symptoms.common.map((s) => COMMON_SYMPTOM_LABEL_VI[s]).join(', ') : 'Không có'],
     ...(symptoms.other ? ([['Lý do khám', symptoms.other]] as [string, string][]) : []),

@@ -6,11 +6,11 @@ import { ReactNode, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Socket } from 'socket.io-client';
 
-import { ChatMessage, messagingKeys } from '@/api/messaging.api';
+import { ChatMessage, Conversation, messagingKeys } from '@/api/messaging.api';
 import { connectMessagingSocket, disconnectMessagingSocket } from '@/api/messaging-socket';
 import { useAuth } from '@/auth/AuthProvider';
 import { CallProvider } from '@/calls/CallProvider';
-import { appendMessageToCache } from './shared';
+import { appendMessageToCache, updateConversationPreviewInCache } from './shared';
 
 function RealtimeBridge({ socket }: { socket: Socket }) {
   const queryClient = useQueryClient();
@@ -19,6 +19,9 @@ function RealtimeBridge({ socket }: { socket: Socket }) {
     const onMessage = (message: ChatMessage) => {
       queryClient.setQueryData<InfiniteData<ChatMessage[]>>(messagingKeys.messages(message.conversationId), (data) =>
         appendMessageToCache(data, message),
+      );
+      queryClient.setQueryData<Conversation[]>(messagingKeys.conversations(), (convs) =>
+        updateConversationPreviewInCache(convs, message),
       );
       void queryClient.invalidateQueries({ queryKey: messagingKeys.conversations() });
       void queryClient.invalidateQueries({ queryKey: messagingKeys.unread() });

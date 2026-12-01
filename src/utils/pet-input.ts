@@ -3,13 +3,48 @@ import { parseVnDateInput, todayLocalIso } from '@/utils/format';
 /**
  * Định dạng và giới hạn dữ liệu hồ sơ thú cưng - dùng chung cho màn Đặt lịch (thêm bé mới) và
  * Sửa hồ sơ, để hai nơi không đòi hai định dạng ngày khác nhau. Khớp giới hạn của API
- * (CreatePetDto): tên 1-100 ký tự, cân nặng 0,05-200 kg, ngày sinh trong 40 năm gần đây.
+ * (CreatePetDto) & Web: tên 1-60 ký tự hợp lệ, cân nặng 0,05-200 kg, ngày sinh trong 40 năm gần đây.
  */
-export const PET_NAME_MAX_LENGTH = 100;
+export const PET_NAME_MAX_LENGTH = 60;
+export const UNNAMED_PET_LABEL = 'Thú cưng chưa đặt tên';
 export const PET_MIN_WEIGHT_KG = 0.05;
 export const PET_MAX_WEIGHT_KG = 200;
 export const MAX_PET_AGE_YEARS = 40;
 export const BIRTH_DATE_PLACEHOLDER = '20/05/2023';
+
+const FORBIDDEN_PET_NAME_PATTERNS =
+  /(?:--|[<>;=]|\/\*|\*\/|'\s*(?:or|and|union|select|drop|delete|insert|update)\b)/i;
+const ALLOWED_PET_NAME_CHARS = /^[\p{L}\p{M}\p{N} .'\-()]+$/u;
+const HAS_LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+
+/** Chuẩn hoá tên thú cưng: chuẩn hóa Unicode NFC, bỏ khoảng trắng đầu/cuối và gộp khoảng trắng thừa. */
+export function normalizePetName(raw: string): string {
+  return raw.normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+
+/**
+ * Kiểm tra hợp lệ tên thú cưng khớp 100% Backend & Web.
+ * Trả về chuỗi lỗi tiếng Việt nếu không hợp lệ, hoặc `undefined` nếu hợp lệ.
+ */
+export function validatePetName(raw: string): string | undefined {
+  const normalized = normalizePetName(raw);
+  if (!normalized) {
+    return 'Vui lòng nhập tên thú cưng.';
+  }
+  if (normalized.length > PET_NAME_MAX_LENGTH) {
+    return `Tên thú cưng tối đa ${PET_NAME_MAX_LENGTH} ký tự.`;
+  }
+  if (FORBIDDEN_PET_NAME_PATTERNS.test(normalized)) {
+    return 'Tên thú cưng không được chứa ký tự đặc biệt hoặc chuỗi không hợp lệ (<, >, ;, =, --, /*).';
+  }
+  if (!ALLOWED_PET_NAME_CHARS.test(normalized)) {
+    return "Tên thú cưng chỉ được chứa chữ cái, số, khoảng trắng và các dấu - . ' ( ).";
+  }
+  if (!HAS_LETTER_OR_DIGIT.test(normalized)) {
+    return 'Tên thú cưng phải có ít nhất một chữ cái hoặc chữ số.';
+  }
+  return undefined;
+}
 
 /** "2023-05-01" -> "01/05/2023". */
 export function toDisplayDate(iso: string | null | undefined): string {
@@ -47,6 +82,6 @@ export function weightError(raw: string): string | undefined {
 }
 
 /** Hồ sơ cũ có thể mang tên toàn khoảng trắng (trước khi API chặn) - không để thẻ mất tiêu đề. */
-export function petDisplayName(pet: { name: string }): string {
-  return pet.name?.trim() || 'Bé chưa đặt tên';
+export function petDisplayName(pet?: { name?: string | null } | null): string {
+  return pet?.name?.trim() || UNNAMED_PET_LABEL;
 }

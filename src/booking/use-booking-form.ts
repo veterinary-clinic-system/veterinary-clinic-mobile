@@ -17,7 +17,13 @@ import { describeError } from '@/lib/errors';
 import { CommonSymptom, Gender, SlotStatus } from '@/types/enums';
 import { Appointment, SlotInfo } from '@/types/models';
 import { addVnDays, addVnWeeks, todayLocalIso } from '@/utils/format';
-import { BIRTH_DATE_ERROR, toIsoDate, weightError } from '@/utils/pet-input';
+import {
+  BIRTH_DATE_ERROR,
+  normalizePetName,
+  toIsoDate,
+  validatePetName,
+  weightError,
+} from '@/utils/pet-input';
 
 export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export const LAST_STEP: Step = 7;
@@ -140,7 +146,11 @@ export function useBookingForm(handoff: BookingHandoff) {
   const earliestBookable = addVnDays(todayKey, 1);
   const canGoPrevWeek = addVnWeeks(weekOf, -1) >= todayKey;
 
-  const newPetErrors: { weight?: string; birthDate?: string } = {};
+  const newPetNameError = validatePetName(newPet.name);
+  const newPetErrors: { name?: string; weight?: string; birthDate?: string } = {};
+  if (newPet.name.length > 0 && newPetNameError) {
+    newPetErrors.name = newPetNameError;
+  }
   // Cùng định dạng ngày/tháng/năm và cùng giới hạn với màn Sửa hồ sơ (utils/pet-input).
   const newPetWeightError = weightError(newPet.weight);
   if (newPetWeightError) newPetErrors.weight = newPetWeightError;
@@ -162,7 +172,7 @@ export function useBookingForm(handoff: BookingHandoff) {
       case 5:
         if (!phone || !ownerFullName) return false;
         if (effectivePetMode === 'existing') return !!selectedExistingPet;
-        return newPet.name.trim().length > 0 && !!newPet.breedId && !newPetErrors.weight && !newPetErrors.birthDate;
+        return !newPetNameError && !!newPet.breedId && !newPetErrors.weight && !newPetErrors.birthDate;
       case 6:
         return !uploading;
       default:
@@ -235,7 +245,7 @@ export function useBookingForm(handoff: BookingHandoff) {
       payload.petId = selectedExistingPet.id;
     } else {
       payload.newPet = {
-        name: newPet.name.trim(),
+        name: normalizePetName(newPet.name),
         speciesId: newPet.speciesId || undefined,
         breedId: newPet.breedId,
         gender: newPet.gender,

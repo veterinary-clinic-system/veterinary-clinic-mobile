@@ -58,8 +58,6 @@ export const petsApi = {
     apiClient.patch<Pet>(`/pets/mine/${id}`, payload).then((r) => r.data),
   timeline: (id: string) =>
     apiClient.get<PetTimelineEntry[]>(`/pets/${id}/timeline`).then((r) => r.data),
-  /** Xoá hồ sơ tạo nhầm - API trả 409 nếu bé đã có lịch hẹn/hồ sơ khám. */
-  removeMine: (id: string) => apiClient.delete(`/pets/mine/${id}`).then(() => undefined),
   ownerHealthRecord: (id: string) =>
     apiClient.get<OwnerPetHealthRecord>(`/pets/mine/${id}/health-record`).then((r) => r.data),
 

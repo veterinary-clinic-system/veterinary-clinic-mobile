@@ -5,12 +5,23 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Appointment } from '@/types/models';
 import { Badge, Card, colors, space } from '@/ui';
+import {
+  paymentMethodSummaryLabel,
+  paymentStatusLabel,
+  paymentStatusTone,
+} from '@/utils/appointment-payment';
 import { formatDate, formatTime } from '@/utils/format';
 import { APPOINTMENT_STATUS_LABEL_VI } from '@/utils/labels';
+import { petDisplayName } from '@/utils/pet-input';
 import { APPOINTMENT_STATUS_TONE } from '@/utils/tones';
 
 export function AppointmentRow({ appointment }: { appointment: Appointment }) {
   const service = appointment.service?.item.itemName ?? 'Khám thú y';
+  const doctorName = appointment.doctor?.fullName?.trim();
+  const paymentLabel = paymentStatusLabel(appointment.paymentSummary, appointment.status);
+  const paymentTone = paymentStatusTone(appointment.paymentSummary);
+  const paymentMethodLabel = paymentMethodSummaryLabel(appointment.paymentSummary);
+
   return (
     <Card
       onPress={() => router.push(`/appointments/${appointment.id}`)}
@@ -25,15 +36,23 @@ export function AppointmentRow({ appointment }: { appointment: Appointment }) {
         <Text style={styles.service} numberOfLines={2}>
           {service}
         </Text>
-        <Badge
-          label={APPOINTMENT_STATUS_LABEL_VI[appointment.status] ?? appointment.status}
-          tone={APPOINTMENT_STATUS_TONE[appointment.status] ?? 'neutral'}
-        />
-        {appointment.pet?.name ? <Meta icon="paw-outline" text={appointment.pet.name} /> : null}
-        {appointment.doctor?.fullName ? <Meta icon="medkit-outline" text={appointment.doctor.fullName} /> : null}
+        <View style={styles.badges}>
+          <Badge
+            label={APPOINTMENT_STATUS_LABEL_VI[appointment.status] ?? appointment.status}
+            tone={APPOINTMENT_STATUS_TONE[appointment.status] ?? 'neutral'}
+          />
+          {paymentLabel ? <Badge label={paymentLabel} tone={paymentTone} /> : null}
+        </View>
+        {appointment.pet ? <Meta icon="paw-outline" text={petDisplayName(appointment.pet)} /> : null}
+        {doctorName ? (
+          <Meta icon="medkit-outline" text={doctorName} />
+        ) : (
+          <Text style={styles.unassigned}>Chưa chỉ định bác sĩ</Text>
+        )}
         {appointment.branch?.branchName ? (
           <Meta icon="business-outline" text={appointment.branch.branchName} lines={2} />
         ) : null}
+        {paymentMethodLabel ? <Meta icon="card-outline" text={paymentMethodLabel} /> : null}
       </View>
       <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Card>
@@ -65,7 +84,9 @@ const styles = StyleSheet.create({
   time: { fontSize: 18, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   date: { fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   body: { flex: 1, gap: 4 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   service: { fontSize: 15, fontWeight: '600', color: colors.text },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metaText: { fontSize: 13, color: colors.muted, flexShrink: 1 },
+  unassigned: { fontSize: 13, color: colors.muted, fontStyle: 'italic' },
 });

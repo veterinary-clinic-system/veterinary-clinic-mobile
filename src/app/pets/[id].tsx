@@ -47,7 +47,7 @@ export default function PetProfileScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: p.name }} />
+      <Stack.Screen options={{ title: petDisplayName(p) }} />
       <ScrollView
         contentContainerStyle={styles.page}
         refreshControl={

@@ -21,9 +21,12 @@ import { GENDER_LABEL_VI } from '@/utils/display';
 import {
   BIRTH_DATE_ERROR,
   BIRTH_DATE_PLACEHOLDER,
+  normalizePetName,
   PET_NAME_MAX_LENGTH,
+  petDisplayName,
   toDisplayDate,
   toIsoDate,
+  validatePetName,
   weightError,
 } from '@/utils/pet-input';
 
@@ -66,27 +69,14 @@ function PetForm({ pet }: { pet: Pet | null }) {
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: ['pets'] });
       queryClient.setQueryData(['pets', saved.id], saved);
-      Alert.alert('Đã lưu', pet ? 'Thông tin của bé đã được cập nhật.' : `Đã thêm bé ${saved.name}.`);
+      Alert.alert(
+        'Đã lưu',
+        pet ? 'Thông tin của bé đã được cập nhật.' : `Đã thêm bé ${petDisplayName(saved)}.`,
+      );
       if (pet) router.back();
       else router.replace({ pathname: '/pets/[id]', params: { id: saved.id } });
     },
   });
-
-  // Xoá hồ sơ tạo nhầm. Bé đã có lịch sử khám thì API trả 409 kèm lý do - hiện nguyên văn.
-  const removeMutation = useMutation({
-    mutationFn: () => petsApi.removeMine(pet!.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['pets'] });
-      router.dismissTo('/');
-    },
-    onError: (e) => Alert.alert('Chưa xoá được hồ sơ', describeError(e)),
-  });
-
-  const confirmRemove = () =>
-    Alert.alert('Xoá hồ sơ thú cưng?', `Hồ sơ của ${pet?.name.trim() || 'bé'} sẽ bị xoá khỏi tài khoản của bạn.`, [
-      { text: 'Huỷ', style: 'cancel' },
-      { text: 'Xoá hồ sơ', style: 'destructive', onPress: () => removeMutation.mutate() },
-    ]);
 
   const pickAvatar = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -114,7 +104,8 @@ function PetForm({ pet }: { pet: Pet | null }) {
 
   const submit = () => {
     const next: Record<string, string> = {};
-    if (!name.trim()) next.name = 'Vui lòng nhập tên bé';
+    const badName = validatePetName(name);
+    if (badName) next.name = badName;
     if (!speciesId) next.species = 'Vui lòng chọn loài';
     else if (!breedId) next.breed = 'Vui lòng chọn giống';
     const weightValue = weight.trim() ? Number(weight.replace(',', '.')) : null;
@@ -126,7 +117,7 @@ function PetForm({ pet }: { pet: Pet | null }) {
     if (Object.keys(next).length) return;
 
     mutation.mutate({
-      name: name.trim(),
+      name: normalizePetName(name),
       speciesId,
       breedId,
       gender,
@@ -143,7 +134,9 @@ function PetForm({ pet }: { pet: Pet | null }) {
 
   return (
     <KeyboardScreen>
-      <Stack.Screen options={{ title: pet ? `Sửa thông tin ${pet.name}` : 'Thêm thú cưng' }} />
+      <Stack.Screen
+        options={{ title: pet ? `Sửa thông tin ${petDisplayName(pet)}` : 'Thêm thú cưng' }}
+      />
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <Pressable
           accessibilityRole="button"
@@ -162,7 +155,18 @@ function PetForm({ pet }: { pet: Pet | null }) {
         <Field
           label="Tên bé *"
           value={name}
-          onChangeText={setName}
+          onChangeText={(value) => {
+            setName(value);
+            if (errors.name) {
+              const nextError = validatePetName(value);
+              setErrors((prev) => {
+                const copy = { ...prev };
+                if (nextError) copy.name = nextError;
+                else delete copy.name;
+                return copy;
+              });
+            }
+          }}
           maxLength={PET_NAME_MAX_LENGTH}
           error={errors.name}
         />
@@ -216,14 +220,6 @@ function PetForm({ pet }: { pet: Pet | null }) {
           disabled={uploading}
           onPress={submit}
         />
-        {pet ? (
-          <Button
-            title="Xoá hồ sơ thú cưng"
-            variant="danger"
-            loading={removeMutation.isPending}
-            onPress={confirmRemove}
-          />
-        ) : null}
       </ScrollView>
     </KeyboardScreen>
   );

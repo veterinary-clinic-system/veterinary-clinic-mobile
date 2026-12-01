@@ -1,8 +1,24 @@
 // Badge tones for statuses - the React Native counterpart of the web's
 // APPOINTMENT_STATUS_TONE / INVOICE_STATUS_VARIANT / vaccinationDueClasses.
-import { AppointmentStatus, InvoiceStatus, VaccinationDueStatus } from '@/types/enums';
+import { AppointmentStatus, InvoiceStatus, PriorityColor, VaccinationDueStatus } from '@/types/enums';
 import type { Tone } from '@/ui';
 import { startOfVnDay } from '@/utils/format';
+
+export const TRIAGE_COLOR_HEX: Record<PriorityColor, string> = {
+  [PriorityColor.RED]: '#dc2626',
+  [PriorityColor.ORANGE]: '#ea580c',
+  [PriorityColor.YELLOW]: '#ca8a04',
+  [PriorityColor.BLUE]: '#2563eb',
+  [PriorityColor.GREEN]: '#16a34a',
+};
+
+export const TRIAGE_TONE: Record<PriorityColor, Tone> = {
+  [PriorityColor.RED]: 'danger',
+  [PriorityColor.ORANGE]: 'warning',
+  [PriorityColor.YELLOW]: 'warning',
+  [PriorityColor.BLUE]: 'info',
+  [PriorityColor.GREEN]: 'success',
+};
 
 export const APPOINTMENT_STATUS_TONE: Record<AppointmentStatus, Tone> = {
   [AppointmentStatus.PENDING]: 'warning',

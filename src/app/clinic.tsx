@@ -1,6 +1,8 @@
 // Branches, doctors and services - the public pages of the web (BranchesPage,
 // DoctorsPage, ServicesPage) on one screen, each with a shortcut into booking.
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Linking, StyleSheet, Text, View } from 'react-native';
@@ -10,11 +12,60 @@ import { catalogApi } from '@/api/catalog.api';
 import { doctorsApi } from '@/api/doctors.api';
 import { Avatar } from '@/components/Avatar';
 import { Segmented } from '@/components/Segmented';
+import { API_BASE_URL } from '@/config';
 import { describeError } from '@/lib/errors';
-import { Button, Card, colors, ErrorState, Loading, space } from '@/ui';
+import { Branch } from '@/types/models';
+import { Button, Card, colors, ErrorState, Loading, radius, space } from '@/ui';
 import { specializationLabel } from '@/utils/display';
 import { formatCurrency } from '@/utils/format';
 import { groupOpeningHours } from '@/utils/opening-hours';
+
+function resolveBranchImageUri(imageUrl?: string | null): string | null {
+  const trimmed = imageUrl?.trim();
+  if (!trimmed) return null;
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+    }
+    if (trimmed.startsWith('/')) {
+      const origin = new URL(API_BASE_URL).origin;
+      return `${origin}${trimmed}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function BranchBanner({ branch }: { branch: Branch }) {
+  const uri = resolveBranchImageUri(branch.imageUrl);
+  const [failed, setFailed] = useState(false);
+
+  if (uri && !failed) {
+    return (
+      <Image
+        key={uri}
+        source={{ uri }}
+        style={styles.branchImage}
+        contentFit="cover"
+        accessibilityLabel={`Hình ảnh ${branch.branchName}`}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <View style={styles.branchFallback} accessibilityLabel={branch.branchName}>
+      <View style={styles.branchFallbackIcon}>
+        <Ionicons name="medkit-outline" size={24} color={colors.primaryDark} />
+      </View>
+      <Text style={styles.branchFallbackLabel} numberOfLines={1}>
+        Phòng khám thú y VetCare
+      </Text>
+    </View>
+  );
+}
 
 type Tab = 'branches' | 'doctors' | 'services';
 
@@ -53,6 +104,7 @@ function Branches() {
       ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
       renderItem={({ item }) => (
         <Card>
+          <BranchBanner key={item.imageUrl ?? item.id} branch={item} />
           <Text style={styles.title}>{item.branchName}</Text>
           <Text style={styles.body}>{item.address}</Text>
           {item.description ? <Text style={styles.muted}>{item.description}</Text> : null}
@@ -143,6 +195,34 @@ function Services() {
 const styles = StyleSheet.create({
   tabs: { backgroundColor: colors.background },
   list: { padding: space.lg },
+  branchImage: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primarySoft,
+  },
+  branchFallback: {
+    width: '100%',
+    height: 108,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+  },
+  branchFallbackIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  branchFallbackLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primaryDark,
+  },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   body: { fontSize: 14, color: colors.text },
   muted: { fontSize: 13, color: colors.muted },

@@ -42,6 +42,7 @@ export interface Branch {
   phone: string;
   description: string | null;
   address: string;
+  imageUrl?: string | null;
   active: boolean;
   openingHours?: OperatingHour[];
 }
@@ -169,6 +170,19 @@ export interface Medication {
   active: boolean;
 }
 
+export interface AppointmentPaymentSummary {
+  invoiceId: string | null;
+  invoiceCode: string | null;
+  status: InvoiceStatus | null;
+  paymentMethod: PaymentMethod | null;
+  paymentMethods: PaymentMethod[];
+  totalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  paid: boolean;
+  paidAt: string | null;
+}
+
 export interface Appointment {
   id: string;
   doctorId: string;
@@ -195,6 +209,7 @@ export interface Appointment {
   cancelledBy?: { id: string; fullName: string } | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  paymentSummary?: AppointmentPaymentSummary | null;
 }
 
 export interface SlotInfo {

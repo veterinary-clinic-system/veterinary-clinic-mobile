@@ -1,6 +1,12 @@
 // Mirrors veterinary-clinic-web/src/zones/owner/components/pet-display.ts.
 import { Pet } from '@/types/models';
 import { diffVnMonths, diffVnYears } from '@/utils/format';
+import { UNNAMED_PET_LABEL } from '@/utils/pet-input';
+
+export function displayPetName(name?: string | null): string {
+  const trimmed = name?.trim();
+  return trimmed ? trimmed : UNNAMED_PET_LABEL;
+}
 
 export function petAgeLabel(birthDate: string | null, now: Date = new Date()): string | null {
   if (!birthDate) return null;
