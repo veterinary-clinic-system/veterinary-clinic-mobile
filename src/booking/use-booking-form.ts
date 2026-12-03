@@ -14,9 +14,10 @@ import { filesApi } from '@/api/files.api';
 import { petsApi, speciesApi } from '@/api/pets.api';
 import { useAuth } from '@/auth/AuthProvider';
 import { describeError } from '@/lib/errors';
-import { CommonSymptom, Gender, SlotStatus } from '@/types/enums';
+import { CommonSymptom, Gender } from '@/types/enums';
 import { Appointment, SlotInfo } from '@/types/models';
 import { addVnDays, addVnWeeks, todayLocalIso } from '@/utils/format';
+import { slotFitsService } from './slot-fit';
 import {
   BIRTH_DATE_ERROR,
   normalizePetName,
@@ -317,7 +318,9 @@ export function useBookingForm(handoff: BookingHandoff) {
       goToWeek,
       canGoPrevWeek,
       earliestBookable,
-      hasFreeSlot: (calendar.data ?? []).some((d) => d.slots.some((s) => s.status === SlotStatus.FREE)),
+      hasFreeSlot: (calendar.data ?? []).some((d) =>
+        d.slots.some((s) => slotFitsService(d.slots, s, serviceDuration)),
+      ),
     },
     owner: { phone, fullName: ownerFullName, email },
     pet: {

@@ -18,7 +18,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { filesApi } from '@/api/files.api';
 import {
@@ -58,6 +58,7 @@ interface LightboxState {
 
 export default function ThreadScreen() {
   const { id, answerCall } = useLocalSearchParams<{ id: string; answerCall?: string }>();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const myUserId = user?.sub ?? '';
   const queryClient = useQueryClient();
@@ -311,7 +312,7 @@ export default function ThreadScreen() {
           </View>
         ) : null}
 
-        <SafeAreaView edges={['bottom']} style={styles.composer}>
+        <View style={[styles.composer, { paddingBottom: insets.bottom + space.sm }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Chọn ảnh để gửi"
@@ -341,7 +342,7 @@ export default function ThreadScreen() {
           >
             {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="send" size={20} color="#fff" />}
           </Pressable>
-        </SafeAreaView>
+        </View>
       </KeyboardScreen>
 
       <ImageLightbox lightbox={lightbox} onClose={() => setLightbox(null)} onChangeIndex={(index) => setLightbox((prev) => (prev ? { ...prev, index } : null))} />

@@ -3,7 +3,7 @@ import { InfiniteData } from '@tanstack/react-query';
 import { ChatMessage, Conversation, resolveMessageImages } from '@/api/messaging.api';
 import { AppointmentStatus } from '@/types/enums';
 
-export const MAX_CHAT_IMAGES = 5;
+export const MAX_CHAT_IMAGES = 10;
 
 /** Matches MESSAGING_ELIGIBLE_APPOINTMENT_STATUSES on the backend - the server still decides. */
 export const MESSAGEABLE_APPOINTMENT_STATUSES: AppointmentStatus[] = [

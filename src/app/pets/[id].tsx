@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { appointmentsApi } from '@/api/appointments.api';
 import { petsApi, PetTimelineEntry } from '@/api/pets.api';
@@ -27,6 +28,7 @@ type TabId = 'overview' | 'history' | 'health' | 'appointments' | 'documents';
 
 export default function PetProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<TabId>('overview');
 
   const pet = useQuery({ queryKey: ['pets', id], queryFn: () => petsApi.getOne(id), enabled: !!id });
@@ -49,7 +51,10 @@ export default function PetProfileScreen() {
     <>
       <Stack.Screen options={{ title: petDisplayName(p) }} />
       <ScrollView
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.lg) + space.xl },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={pet.isRefetching}

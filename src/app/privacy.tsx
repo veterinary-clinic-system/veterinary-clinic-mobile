@@ -1,6 +1,7 @@
 // Chính sách quyền riêng tư - cùng nội dung với trang /privacy của web. Mở được cả khi chưa
 // đăng nhập (RootNavigator cho phép), vì màn đăng ký dẫn tới đây.
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   PRIVACY_POLICY_INTRO,
@@ -10,8 +11,14 @@ import {
 import { colors, space } from '@/ui';
 
 export default function PrivacyScreen() {
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      contentContainerStyle={[
+        styles.page,
+        { paddingBottom: Math.max(insets.bottom, space.xl) + space.xl },
+      ]}
+    >
       <Text style={styles.updated}>Có hiệu lực từ {PRIVACY_POLICY_UPDATED_AT}</Text>
       <Text style={styles.paragraph}>{PRIVACY_POLICY_INTRO}</Text>
       {PRIVACY_POLICY_SECTIONS.map((section) => (

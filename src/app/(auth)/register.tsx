@@ -2,6 +2,7 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { describeError } from '@/lib/errors';
@@ -32,6 +33,7 @@ function validate(v: Values): Partial<Record<keyof Values, string>> {
 
 export default function RegisterScreen() {
   const { registerPetOwner } = useAuth();
+  const insets = useSafeAreaInsets();
   const [values, setValues] = useState<Values>({
     fullName: '',
     phone: '',
@@ -67,7 +69,13 @@ export default function RegisterScreen() {
 
   return (
     <KeyboardScreen>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.xl) + space.lg },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={styles.title}>Đăng ký tài khoản</Text>
         <Text style={styles.subtitle}>
           Tạo tài khoản để quản lý hồ sơ thú cưng, lịch hẹn và đơn thuốc.

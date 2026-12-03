@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MessagingContact, messagingApi, messagingKeys } from '@/api/messaging.api';
 import { Avatar } from '@/components/Avatar';
@@ -13,6 +14,7 @@ import { displayPetName } from '@/utils/pet-display';
 
 export default function NewConversationScreen() {
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const contacts = useQuery({ queryKey: messagingKeys.contacts(), queryFn: messagingApi.contacts });
   const open = useMutation({
     mutationFn: (contact: MessagingContact) => messagingApi.open({ doctorId: contact.counterpart.id }),
@@ -34,7 +36,10 @@ export default function NewConversationScreen() {
         <FlatList
           data={contacts.data}
           keyExtractor={(c) => c.counterpart.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[
+            styles.list,
+            { paddingBottom: Math.max(insets.bottom, space.lg) + space.lg },
+          ]}
           ListHeaderComponent={
             <View style={styles.header}>
               <Text style={styles.muted}>Bạn có thể nhắn cho các bác sĩ đã hoặc đang khám cho bé nhà mình.</Text>

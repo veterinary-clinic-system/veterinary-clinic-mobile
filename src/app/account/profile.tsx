@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { ComponentRef, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { accountApi, accountKeys, OwnerProfile } from '@/api/account.api';
 import { filesApi } from '@/api/files.api';
@@ -25,6 +26,7 @@ function toDisplayDate(iso: string | null): string {
 
 function ProfileForm({ profile }: { profile: OwnerProfile }) {
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const fieldYRef = useRef<Partial<Record<ProfileField, number>>>({});
   const [fullName, setFullName] = useState(profile.fullName);
@@ -108,7 +110,14 @@ function ProfileForm({ profile }: { profile: OwnerProfile }) {
 
   return (
     <KeyboardScreen>
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.xl) + space.xl },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Đổi ảnh đại diện"

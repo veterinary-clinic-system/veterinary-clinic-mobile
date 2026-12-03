@@ -1,6 +1,6 @@
 // The seven booking steps - mirrors veterinary-clinic-web/src/zones/public/booking/steps/*.
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -15,6 +15,7 @@ import {
   formatDate,
   formatDayMonth,
   formatShortWeekday,
+  formatWeekday,
   formatWeekdayDateTimeVN,
   formatWeekdayDayMonth,
 } from '@/utils/format';
@@ -102,13 +103,65 @@ export function StepDoctor({ doctor, branchName }: { doctor: BookingForm['doctor
 }
 
 export function StepSchedule({ schedule, service }: { schedule: BookingForm['schedule']; service: BookingForm['service'] }) {
-  const days = schedule.days ?? [];
-  const [dayDate, setDayDate] = useState<string | null>(null);
+  const days = useMemo(() => schedule.days ?? [], [schedule.days]);
+  const visibleDays = useMemo(() => {
+    const bookable = days.filter((d) => d.date >= schedule.earliestBookable);
+    return bookable.length > 0 ? bookable : days;
+  }, [days, schedule.earliestBookable]);
+  const [dayDate, setDayDate] = useState<string | null>(() => schedule.selectedSlot?.dayDate ?? null);
   const activeDay: DayAvailability | undefined =
-    days.find((d) => d.date === dayDate) ?? days.find((d) => d.slots.some((s) => s.status === SlotStatus.FREE)) ?? days[0];
+    visibleDays.find((d) => d.date === dayDate) ??
+    visibleDays.find((d) => d.slots.some((s) => slotFitsService(d.slots, s, service.duration))) ??
+    visibleDays[0];
+  const activeDate = activeDay?.date ?? null;
+  const activeDayFreeCount = activeDay
+    ? activeDay.slots.filter((s) => slotFitsService(activeDay.slots, s, service.duration)).length
+    : 0;
   const weekIsFull =
-    days.some((d) => d.slots.length > 0) &&
-    days.every((d) => d.slots.every((s) => !slotFitsService(d.slots, s, service.duration)));
+    visibleDays.length > 0 &&
+    visibleDays.every((d) => d.slots.every((s) => !slotFitsService(d.slots, s, service.duration)));
+
+  const daysScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const chipLayoutsRef = useRef<Record<string, { x: number; width: number }>>({});
+  const scrollViewportWidthRef = useRef(0);
+  const scrollContentWidthRef = useRef(0);
+  const lastScrolledTargetRef = useRef<string | null>(null);
+  const [canScrollDays, setCanScrollDays] = useState(false);
+  const weekSignature = useMemo(() => visibleDays.map((d) => d.date).join(','), [visibleDays]);
+
+  const updateScrollOverflow = useCallback(() => {
+    setCanScrollDays(
+      scrollViewportWidthRef.current > 0 &&
+        scrollContentWidthRef.current > scrollViewportWidthRef.current + 4,
+    );
+  }, []);
+
+  const scrollChipIntoView = useCallback(
+    (targetDate: string | null, animated: boolean) => {
+      if (!targetDate) return;
+      const layout = chipLayoutsRef.current[targetDate];
+      if (!layout) return;
+      const viewportWidth = scrollViewportWidthRef.current;
+      const offset =
+        viewportWidth > 0
+          ? Math.max(0, layout.x - (viewportWidth - layout.width) / 2)
+          : Math.max(0, layout.x - space.md);
+      daysScrollRef.current?.scrollTo({ x: offset, animated });
+      if (viewportWidth > 0) {
+        lastScrolledTargetRef.current = `${weekSignature}:${targetDate}`;
+      }
+    },
+    [weekSignature],
+  );
+
+  useEffect(() => {
+    chipLayoutsRef.current = {};
+    lastScrolledTargetRef.current = null;
+  }, [weekSignature]);
+
+  useEffect(() => {
+    scrollChipIntoView(activeDate, true);
+  }, [activeDate, scrollChipIntoView]);
 
   return (
     <View style={styles.stack}>
@@ -146,32 +199,76 @@ export function StepSchedule({ schedule, service }: { schedule: BookingForm['sch
       {schedule.isLoading && <Loading />}
       {schedule.isError && <Text style={styles.error}>Không tải được lịch khám. Vui lòng thử lại hoặc chọn tuần khác.</Text>}
 
-      {days.length > 0 && (
+      {visibleDays.length > 0 && (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
-            {days.map((d) => {
-              const active = d.date === activeDay?.date;
-              const free = d.slots.filter((s) => slotFitsService(d.slots, s, service.duration)).length;
-              return (
-                <Pressable
-                  key={d.date}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={`${formatWeekdayDayMonth(d.date)}, ${free} giờ trống`}
-                  onPress={() => setDayDate(d.date)}
-                  style={[styles.day, active && styles.dayActive]}
-                >
-                  <Text style={[styles.dayName, active && styles.onPrimary]}>
-                    {formatShortWeekday(d.date)}
-                  </Text>
-                  <Text style={[styles.dayNum, active && styles.onPrimary]}>{formatDayMonth(d.date)}</Text>
-                  <Text style={[styles.dayFree, active && styles.onPrimary]}>
-                    {!d.isBranchOpen ? 'Nghỉ' : `${free} trống`}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <View style={styles.dayStripWrap}>
+            {canScrollDays ? (
+              <Text style={styles.scrollHint}>Vuốt ngang để xem thêm ngày trong tuần →</Text>
+            ) : null}
+            <ScrollView
+              ref={daysScrollRef}
+              horizontal
+              showsHorizontalScrollIndicator
+              persistentScrollbar
+              contentContainerStyle={styles.days}
+              onContentSizeChange={(contentWidth) => {
+                scrollContentWidthRef.current = contentWidth;
+                updateScrollOverflow();
+              }}
+              onLayout={(e) => {
+                scrollViewportWidthRef.current = e.nativeEvent.layout.width;
+                updateScrollOverflow();
+                if (activeDate && lastScrolledTargetRef.current !== `${weekSignature}:${activeDate}`) {
+                  scrollChipIntoView(activeDate, false);
+                }
+              }}
+            >
+              {visibleDays.map((d) => {
+                const active = d.date === activeDay?.date;
+                const free = d.slots.filter((s) => slotFitsService(d.slots, s, service.duration)).length;
+                return (
+                  <Pressable
+                    key={d.date}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${formatWeekdayDayMonth(d.date)}, ${!d.isBranchOpen ? 'chi nhánh nghỉ' : `${free} giờ trống`}`}
+                    onPress={() => setDayDate(d.date)}
+                    onLayout={(e) => {
+                      const { x, width } = e.nativeEvent.layout;
+                      chipLayoutsRef.current[d.date] = { x, width };
+                      if (d.date === activeDate && lastScrolledTargetRef.current !== `${weekSignature}:${d.date}`) {
+                        scrollChipIntoView(d.date, false);
+                      }
+                    }}
+                    style={[styles.day, active && styles.dayActive]}
+                  >
+                    <Text style={[styles.dayName, active && styles.onPrimary]}>
+                      {formatShortWeekday(d.date)}
+                    </Text>
+                    <Text style={[styles.dayNum, active && styles.onPrimary]}>{formatDayMonth(d.date)}</Text>
+                    <Text style={[styles.dayFree, active && styles.onPrimary]}>
+                      {!d.isBranchOpen ? 'Nghỉ' : `${free} trống`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {activeDay ? (
+            <View style={styles.dayHeader}>
+              <Text style={styles.dayHeaderTitle}>
+                Khung giờ ngày {formatDate(activeDay.date)} ({formatWeekday(activeDay.date)})
+              </Text>
+              <Text style={styles.dayHeaderMeta}>
+                {!activeDay.isBranchOpen
+                  ? 'Chi nhánh nghỉ'
+                  : activeDayFreeCount > 0
+                    ? `${activeDayFreeCount} trống`
+                    : 'Hết chỗ'}
+              </Text>
+            </View>
+          ) : null}
 
           {activeDay && activeDay.slots.length > 0 ? (
             <View style={styles.slots}>
@@ -205,7 +302,11 @@ export function StepSchedule({ schedule, service }: { schedule: BookingForm['sch
               })}
             </View>
           ) : (
-            <Text style={styles.muted}>Không có khung giờ nào trong ngày này.</Text>
+            <Text style={styles.muted}>
+              {activeDay && !activeDay.isBranchOpen
+                ? 'Chi nhánh nghỉ vào ngày này. Hãy chọn ngày khác.'
+                : 'Không có khung giờ nào trong ngày này.'}
+            </Text>
           )}
 
           {weekIsFull && (
@@ -493,7 +594,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   flex: { flex: 1 },
-  days: { gap: space.sm },
+  dayStripWrap: { gap: space.xs },
+  scrollHint: { fontSize: 12, color: colors.muted },
+  days: { gap: space.sm, paddingBottom: space.sm },
   day: {
     width: 76,
     paddingVertical: space.sm,
@@ -504,9 +607,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   dayActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  dayName: { fontSize: 12, color: colors.muted, textTransform: 'capitalize' },
+  dayName: { fontSize: 12, color: colors.muted },
   dayNum: { fontSize: 16, fontWeight: '700', color: colors.text },
   dayFree: { fontSize: 11, color: colors.muted },
+  dayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+  },
+  dayHeaderTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
+  dayHeaderMeta: { fontSize: 12, fontWeight: '600', color: colors.primaryDark },
   onPrimary: { color: '#fff' },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   slot: {

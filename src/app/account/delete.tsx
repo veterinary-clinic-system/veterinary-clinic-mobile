@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { accountApi } from '@/api/account.api';
 import { useAuth } from '@/auth/AuthProvider';
@@ -36,6 +37,7 @@ function Bullets({ items, icon, color }: { items: string[]; icon: keyof typeof I
 
 export default function DeleteAccountScreen() {
   const { logout } = useAuth();
+  const insets = useSafeAreaInsets();
   const [password, setPassword] = useState('');
 
   const mutation = useMutation({
@@ -59,7 +61,13 @@ export default function DeleteAccountScreen() {
 
   return (
     <KeyboardScreen>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.xl) + space.xl },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Card style={styles.card}>
           <Text style={styles.heading}>Sẽ bị xoá ngay</Text>
           <Bullets items={REMOVED} icon="trash-outline" color={colors.danger} />

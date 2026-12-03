@@ -1,69 +1,42 @@
 // Branches, doctors and services - the public pages of the web (BranchesPage,
 // DoctorsPage, ServicesPage) on one screen, each with a shortcut into booking.
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Linking, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { branchesApi } from '@/api/branches.api';
 import { catalogApi } from '@/api/catalog.api';
 import { doctorsApi } from '@/api/doctors.api';
 import { Avatar } from '@/components/Avatar';
 import { Segmented } from '@/components/Segmented';
-import { API_BASE_URL } from '@/config';
 import { describeError } from '@/lib/errors';
 import { Branch } from '@/types/models';
 import { Button, Card, colors, ErrorState, Loading, radius, space } from '@/ui';
+import { resolveBranchRemoteImageUri, resolveLocalBranchImage } from '@/utils/branch-image';
 import { specializationLabel } from '@/utils/display';
 import { formatCurrency } from '@/utils/format';
 import { groupOpeningHours } from '@/utils/opening-hours';
 
-function resolveBranchImageUri(imageUrl?: string | null): string | null {
-  const trimmed = imageUrl?.trim();
-  if (!trimmed) return null;
-  try {
-    if (/^https?:\/\//i.test(trimmed)) {
-      const parsed = new URL(trimmed);
-      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
-    }
-    if (trimmed.startsWith('/')) {
-      const origin = new URL(API_BASE_URL).origin;
-      return `${origin}${trimmed}`;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 function BranchBanner({ branch }: { branch: Branch }) {
-  const uri = resolveBranchImageUri(branch.imageUrl);
-  const [failed, setFailed] = useState(false);
-
-  if (uri && !failed) {
-    return (
-      <Image
-        key={uri}
-        source={{ uri }}
-        style={styles.branchImage}
-        contentFit="cover"
-        accessibilityLabel={`Hình ảnh ${branch.branchName}`}
-        onError={() => setFailed(true)}
-      />
-    );
-  }
+  const remoteUri = resolveBranchRemoteImageUri(branch.imageUrl);
+  const localAsset = resolveLocalBranchImage(branch);
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const useRemote = Boolean(remoteUri && failedUri !== remoteUri);
 
   return (
-    <View style={styles.branchFallback} accessibilityLabel={branch.branchName}>
-      <View style={styles.branchFallbackIcon}>
-        <Ionicons name="medkit-outline" size={24} color={colors.primaryDark} />
-      </View>
-      <Text style={styles.branchFallbackLabel} numberOfLines={1}>
-        Phòng khám thú y VetCare
-      </Text>
-    </View>
+    <Image
+      key={useRemote ? remoteUri : `local-${branch.id}`}
+      source={useRemote ? { uri: remoteUri! } : localAsset}
+      style={styles.branchImage}
+      contentFit="cover"
+      accessibilityLabel={`Hình ảnh ${branch.branchName}`}
+      onError={() => {
+        if (remoteUri) setFailedUri(remoteUri);
+      }}
+    />
   );
 }
 
@@ -71,6 +44,9 @@ type Tab = 'branches' | 'doctors' | 'services';
 
 export default function ClinicScreen() {
   const [tab, setTab] = useState<Tab>('branches');
+  const insets = useSafeAreaInsets();
+  const listBottomPadding = Math.max(insets.bottom, space.lg) + space.lg;
+
   return (
     <>
       <Stack.Screen options={{ title: 'Phòng khám' }} />
@@ -85,14 +61,14 @@ export default function ClinicScreen() {
           ]}
         />
       </View>
-      {tab === 'branches' && <Branches />}
-      {tab === 'doctors' && <Doctors />}
-      {tab === 'services' && <Services />}
+      {tab === 'branches' && <Branches bottomPadding={listBottomPadding} />}
+      {tab === 'doctors' && <Doctors bottomPadding={listBottomPadding} />}
+      {tab === 'services' && <Services bottomPadding={listBottomPadding} />}
     </>
   );
 }
 
-function Branches() {
+function Branches({ bottomPadding }: { bottomPadding: number }) {
   const q = useQuery({ queryKey: ['branches'], queryFn: branchesApi.list });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <ErrorState message={describeError(q.error)} onRetry={() => void q.refetch()} />;
@@ -100,7 +76,7 @@ function Branches() {
     <FlatList
       data={q.data}
       keyExtractor={(b) => b.id}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: bottomPadding }]}
       ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
       renderItem={({ item }) => (
         <Card>
@@ -134,7 +110,7 @@ function Branches() {
   );
 }
 
-function Doctors() {
+function Doctors({ bottomPadding }: { bottomPadding: number }) {
   const q = useQuery({ queryKey: ['doctors', 'public', ''], queryFn: () => doctorsApi.listPublic() });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <ErrorState message={describeError(q.error)} onRetry={() => void q.refetch()} />;
@@ -142,7 +118,7 @@ function Doctors() {
     <FlatList
       data={q.data}
       keyExtractor={(d) => d.id}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: bottomPadding }]}
       ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
       renderItem={({ item }) => (
         <Card>
@@ -168,7 +144,7 @@ function Doctors() {
   );
 }
 
-function Services() {
+function Services({ bottomPadding }: { bottomPadding: number }) {
   const q = useQuery({ queryKey: ['catalog', 'services'], queryFn: () => catalogApi.services({ limit: 100 }) });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <ErrorState message={describeError(q.error)} onRetry={() => void q.refetch()} />;
@@ -177,7 +153,7 @@ function Services() {
     <FlatList
       data={services}
       keyExtractor={(s) => s.id}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: bottomPadding }]}
       ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
       renderItem={({ item }) => (
         <Card onPress={() => router.push({ pathname: '/booking', params: { serviceId: item.id } })}>
@@ -198,30 +174,8 @@ const styles = StyleSheet.create({
   branchImage: {
     width: '100%',
     aspectRatio: 16 / 9,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primarySoft,
-  },
-  branchFallback: {
-    width: '100%',
-    height: 108,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.xs,
-  },
-  branchFallbackIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  branchFallbackLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.primaryDark,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
   },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   body: { fontSize: 14, color: colors.text },

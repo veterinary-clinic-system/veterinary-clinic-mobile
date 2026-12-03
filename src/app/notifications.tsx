@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { router, Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { inboxApi, inboxKeys, OwnerNotification, OwnerNotificationType } from '@/api/inbox.api';
 import { describeError } from '@/lib/errors';
@@ -50,6 +51,7 @@ function Row({ item, onPress }: { item: OwnerNotification; onPress: () => void }
 
 export default function NotificationsScreen() {
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const query = useInfiniteQuery({
     queryKey: inboxKeys.list(),
     queryFn: ({ pageParam }) => inboxApi.list(pageParam),
@@ -93,7 +95,10 @@ export default function NotificationsScreen() {
           data={items}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <Row item={item} onPress={() => open(item)} />}
-          contentContainerStyle={items.length === 0 ? styles.emptyPage : styles.list}
+          contentContainerStyle={[
+            items.length === 0 ? styles.emptyPage : styles.list,
+            { paddingBottom: Math.max(insets.bottom, space.lg) + space.md },
+          ]}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           onEndReached={() => {
             if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();

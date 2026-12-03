@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { filesApi } from '@/api/files.api';
 import { OwnerPetPayload, petsApi, speciesApi } from '@/api/pets.api';
@@ -37,6 +38,7 @@ const GENDERS = [Gender.MALE, Gender.FEMALE, Gender.ASEXUAL].map((g) => ({
 
 function PetForm({ pet }: { pet: Pet | null }) {
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState(pet?.name ?? '');
   const [speciesId, setSpeciesId] = useState(pet?.breed?.speciesId ?? '');
   const [pickedBreedId, setBreedId] = useState(pet?.breedId ?? '');
@@ -137,7 +139,13 @@ function PetForm({ pet }: { pet: Pet | null }) {
       <Stack.Screen
         options={{ title: pet ? `Sửa thông tin ${petDisplayName(pet)}` : 'Thêm thú cưng' }}
       />
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.xl) + space.xl },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Đổi ảnh của bé"

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { appointmentsApi } from '@/api/appointments.api';
 import { StepBranch, StepConfirm, StepDoctor, StepPet, StepSchedule, StepService, StepSymptoms } from '@/booking/steps';
@@ -15,6 +15,7 @@ import { formatCurrency, formatWeekdayDateTimeVN } from '@/utils/format';
 
 export default function BookingScreen() {
   const params = useLocalSearchParams<{ petId?: string; doctorId?: string; branchId?: string; serviceId?: string }>();
+  const insets = useSafeAreaInsets();
   const form = useBookingForm(params);
   const { step, setStep, canProceed, result } = form;
   // Remounting the ScrollView per step (key) starts every step at the top.
@@ -43,7 +44,7 @@ export default function BookingScreen() {
           {step === 6 && <StepSymptoms symptoms={form.symptoms} />}
           {step === LAST_STEP && <StepConfirm form={form} />}
         </ScrollView>
-        <SafeAreaView edges={['bottom']} style={styles.actions}>
+        <View style={[styles.actions, { paddingBottom: insets.bottom + space.md }]}>
           {step > 1 ? (
             <Button title="Quay lại" variant="secondary" onPress={() => go((step - 1) as Step)} style={styles.back} />
           ) : null}
@@ -62,7 +63,7 @@ export default function BookingScreen() {
               style={styles.flex}
             />
           )}
-        </SafeAreaView>
+        </View>
       </KeyboardScreen>
     </>
   );
@@ -70,6 +71,7 @@ export default function BookingScreen() {
 
 function BookingSuccess({ form }: { form: BookingForm }) {
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const appointment = form.result.booking!;
   const { payment } = form;
   const status = useQuery({
@@ -99,7 +101,12 @@ function BookingSuccess({ form }: { form: BookingForm }) {
   return (
     <>
       <Stack.Screen options={{ title: 'Đặt lịch thành công', headerBackVisible: false }} />
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.lg) + space.xl },
+        ]}
+      >
         <View style={styles.successHead}>
           <View style={styles.check}>
             <Text style={styles.checkMark}>✓</Text>

@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { appointmentsApi } from '@/api/appointments.api';
 import { messagingApi, messagingKeys } from '@/api/messaging.api';
@@ -30,6 +31,7 @@ const MIN_REASON_LENGTH = 3;
 
 export default function AppointmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
   const [cancelOpen, setCancelOpen] = useState(false);
   const queryClient = useQueryClient();
 
@@ -74,7 +76,12 @@ export default function AppointmentDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Chi tiết lịch hẹn' }} />
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.lg) + space.xl },
+        ]}
+      >
         <View style={styles.head}>
           <Text style={styles.title}>{formatWeekdayDateTimeVN(a.startAt)}</Text>
           <Text style={styles.muted}>
@@ -328,6 +335,7 @@ function CancelSheet({
   summary: string;
 }) {
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const [reason, setReason] = useState('');
   const [touched, setTouched] = useState(false);
   const mutation = useMutation({
@@ -353,7 +361,7 @@ function CancelSheet({
       {/* A Modal is its own window on Android: it does not resize for the keyboard by itself. */}
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Đóng" />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.lg) + space.md }]}>
           <Text style={styles.cardTitle}>Huỷ lịch hẹn</Text>
           <Text style={styles.body}>
             Bạn sắp huỷ lịch hẹn <Text style={styles.strong}>{summary}</Text>. Khung giờ này sẽ được trả lại

@@ -3,6 +3,7 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { authApi } from '@/api/auth.api';
 import { useAuth } from '@/auth/AuthProvider';
@@ -11,6 +12,7 @@ import { Button, colors, Field, KeyboardScreen, radius, space } from '@/ui';
 
 export default function ForgotPasswordScreen() {
   const { login } = useAuth();
+  const insets = useSafeAreaInsets();
   const [phone, setPhone] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [simulated, setSimulated] = useState(false);
@@ -72,7 +74,13 @@ export default function ForgotPasswordScreen() {
   return (
     <KeyboardScreen>
       <Stack.Screen options={{ title: 'Quên mật khẩu' }} />
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.xl) + space.lg },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {!sentTo ? (
           <>
             <Text style={styles.title}>Quên mật khẩu</Text>

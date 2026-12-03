@@ -2,12 +2,14 @@ import { useMutation } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usersApi } from '@/api/doctors.api';
 import { describeError } from '@/lib/errors';
 import { Button, colors, Field, space } from '@/ui';
 
 export default function ChangePasswordScreen() {
+  const insets = useSafeAreaInsets();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -33,7 +35,13 @@ export default function ChangePasswordScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Đổi mật khẩu' }} />
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: Math.max(insets.bottom, space.xl) + space.lg },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Field label="Mật khẩu hiện tại" secureTextEntry value={current} onChangeText={setCurrent} error={errors.current} />
         <Field label="Mật khẩu mới" secureTextEntry autoComplete="new-password" value={next} onChangeText={setNext} error={errors.next} />
         <Field
