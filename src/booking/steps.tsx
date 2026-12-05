@@ -22,7 +22,12 @@ import {
 import { petBreedLabel } from '@/utils/pet-display';
 import { slotFitsService } from './slot-fit';
 import { ANY_DOCTOR, BookingForm, MAX_PHOTOS, MAX_VIDEOS, UploadItem } from './use-booking-form';
-import { BIRTH_DATE_PLACEHOLDER, PET_NAME_MAX_LENGTH, petDisplayName } from '@/utils/pet-input';
+import {
+  BIRTH_DATE_PLACEHOLDER,
+  normalizeNumericInputValue,
+  PET_NAME_MAX_LENGTH,
+  petDisplayName,
+} from '@/utils/pet-input';
 
 function Heading({ title, hint }: { title: string; hint?: string }) {
   return (
@@ -419,7 +424,9 @@ export function StepPet({ owner, pet }: { owner: BookingForm['owner']; pet: Book
             label="Cân nặng (kg, không bắt buộc)"
             keyboardType="decimal-pad"
             value={pet.newPet.weight}
-            onChangeText={(weight) => pet.updateNewPet({ weight })}
+            onChangeText={(weight) =>
+              pet.updateNewPet({ weight: normalizeNumericInputValue(weight) })
+            }
             error={pet.newPetErrors.weight}
           />
           <Field

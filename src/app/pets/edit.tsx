@@ -22,6 +22,7 @@ import { GENDER_LABEL_VI } from '@/utils/display';
 import {
   BIRTH_DATE_ERROR,
   BIRTH_DATE_PLACEHOLDER,
+  normalizeNumericInputValue,
   normalizePetName,
   PET_NAME_MAX_LENGTH,
   petDisplayName,
@@ -203,7 +204,7 @@ function PetForm({ pet }: { pet: Pet | null }) {
           label="Cân nặng (kg)"
           keyboardType="decimal-pad"
           value={weight}
-          onChangeText={setWeight}
+          onChangeText={(value) => setWeight(normalizeNumericInputValue(value))}
           error={errors.weight}
         />
         <Field

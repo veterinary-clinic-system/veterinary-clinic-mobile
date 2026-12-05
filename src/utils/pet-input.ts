@@ -71,6 +71,15 @@ export function toIsoDate(display: string, today: Date = new Date()): string | n
 
 export const BIRTH_DATE_ERROR = `Nhập theo dạng ngày/tháng/năm (vd. ${BIRTH_DATE_PLACEHOLDER}), không sau hôm nay và không quá ${MAX_PET_AGE_YEARS} năm`;
 
+/** Loại bỏ số 0 đứng đầu dư thừa khi gõ số (05 -> 5, 00.5 -> 0.5, giữ 0 và 0.5 / 0,5). */
+export function normalizeNumericInputValue(raw: string): string {
+  if (raw === '') return '';
+  const negative = raw.startsWith('-');
+  const unsigned = negative ? raw.slice(1) : raw;
+  const normalized = unsigned.replace(/^0+(?=\d)/, '');
+  return negative ? `-${normalized}` : normalized;
+}
+
 /** Lỗi cân nặng (chuỗi người dùng gõ, cho phép dấu phẩy) hoặc undefined nếu hợp lệ/bỏ trống. */
 export function weightError(raw: string): string | undefined {
   if (raw.trim() === '') return undefined;
