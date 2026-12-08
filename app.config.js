@@ -14,8 +14,12 @@
 //     (`armeabi-v7a`, `arm64-v8a`), and keeps `useLegacyPackaging: false` for
 //     Google Play App Bundle delivery and 16 KB page-size alignment.
 
+// Mặc định là bản phát hành APK (KHÔNG có expo-dev-client). Trước đây mặc định là
+// `development`, nên một lần `expo prebuild` / build Gradle cục bộ quên đặt biến môi trường
+// đã sinh ra APK "Development Build" (đòi Metro localhost:8081, debuggable, cleartext) gửi
+// cho tester. Muốn bản phát triển thì phải chọn rõ: `npm run android` (APP_BUILD_PROFILE=development).
 function resolveBuildProfile() {
-  return process.env.EAS_BUILD_PROFILE || process.env.APP_BUILD_PROFILE || 'development';
+  return process.env.EAS_BUILD_PROFILE || process.env.APP_BUILD_PROFILE || 'production-apk';
 }
 
 function withProfileBuildProperties(plugins, { isDevProfile, isApkReleaseProfile }) {
@@ -26,12 +30,14 @@ function withProfileBuildProperties(plugins, { isDevProfile, isApkReleaseProfile
     : isApkReleaseProfile
       ? {
           networkInspector: false,
+          usesCleartextTraffic: false,
           useLegacyPackaging: true,
           enableBundleCompression: true,
           buildArchs: ['arm64-v8a'],
         }
       : {
           networkInspector: false,
+          usesCleartextTraffic: false,
           useLegacyPackaging: false,
           buildArchs: ['armeabi-v7a', 'arm64-v8a'],
         };

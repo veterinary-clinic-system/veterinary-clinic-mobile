@@ -1,5 +1,6 @@
 // Mirrors veterinary-clinic-web/src/zones/public/pages/ForgotPasswordPage.tsx: mã 6 số qua
 // Zalo/Gmail, đặt mật khẩu mới rồi đăng nhập luôn.
+import { passwordPolicyError } from '@/utils/password-policy';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -54,7 +55,8 @@ export default function ForgotPasswordScreen() {
     if (!sentTo) return;
     const next: Record<string, string> = {};
     if (!/^\d{6}$/.test(code.trim())) next.code = 'Mã xác nhận gồm 6 chữ số';
-    if (password.length < 6) next.password = 'Mật khẩu cần ít nhất 6 ký tự';
+    const passwordError = passwordPolicyError(password);
+    if (passwordError) next.password = passwordError;
     if (confirm !== password) next.confirm = 'Mật khẩu nhập lại không khớp';
     setErrors(next);
     if (Object.keys(next).length) return;

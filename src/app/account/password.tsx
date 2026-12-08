@@ -1,3 +1,4 @@
+import { passwordPolicyError } from '@/utils/password-policy';
 import { useMutation } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
@@ -26,7 +27,8 @@ export default function ChangePasswordScreen() {
   const submit = () => {
     const e: typeof errors = {};
     if (!current) e.current = 'Vui lòng nhập mật khẩu hiện tại';
-    if (next.length < 6) e.next = 'Mật khẩu cần ít nhất 6 ký tự';
+    const passwordError = passwordPolicyError(next);
+    if (passwordError) e.next = passwordError;
     if (confirm !== next) e.confirm = 'Mật khẩu xác nhận không khớp';
     setErrors(e);
     if (Object.keys(e).length === 0) mutation.mutate();

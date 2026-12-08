@@ -1,4 +1,5 @@
 // Same rules as veterinary-clinic-web/src/zones/public/pages/RegisterPage.tsx.
+import { passwordPolicyError } from '@/utils/password-policy';
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
@@ -26,7 +27,8 @@ function validate(v: Values): Partial<Record<keyof Values, string>> {
   if (!trimmedPhone) e.phone = 'Vui lòng nhập số điện thoại';
   else if (!/^0\d{9}$/.test(trimmedPhone)) e.phone = 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0';
   if (v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = 'Email không hợp lệ';
-  if (v.password.length < 6) e.password = 'Mật khẩu cần ít nhất 6 ký tự';
+  const passwordError = passwordPolicyError(v.password);
+  if (passwordError) e.password = passwordError;
   if (v.confirmPassword !== v.password) e.confirmPassword = 'Mật khẩu xác nhận không khớp';
   return e;
 }
