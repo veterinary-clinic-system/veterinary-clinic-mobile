@@ -47,7 +47,7 @@ const WELCOME: DisplayMessage = {
     '1. **Đánh giá sơ bộ sức khoẻ**: mô tả triệu chứng, hoặc gửi ảnh/video của bé.\n' +
     '2. **Đặt lịch khám tự động**: em sẽ hỏi những thông tin còn thiếu rồi đặt lịch ngay.\n' +
     '3. **Lịch tiêm phòng, lịch tái khám**: tra cứu cho các bé của bạn.\n\n' +
-    'Xác nhận lịch hẹn, nhắc lịch tiêm và nhắc tái khám được gửi qua **Zalo** và **Gmail**.',
+    'Xác nhận lịch hẹn, nhắc lịch tiêm và nhắc tái khám được gửi qua **Gmail** và **thông báo trên app**.',
 };
 
 const QUICK_ACTIONS = [
@@ -58,7 +58,7 @@ const QUICK_ACTIONS = [
 
 const TRIAGE_COLORS = TRIAGE_COLOR_HEX;
 
-const CHANNEL_LABEL: Record<string, string> = { ZALO: 'Zalo', EMAIL: 'Gmail', SMS: 'SMS', PUSH: 'Thông báo app' };
+const CHANNEL_LABEL: Record<string, string> = { EMAIL: 'Gmail', SMS: 'SMS', PUSH: 'Thông báo app' };
 
 let seq = 0;
 const nextId = () => `m${++seq}`;

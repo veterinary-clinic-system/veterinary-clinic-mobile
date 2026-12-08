@@ -1,5 +1,5 @@
 // Mirrors veterinary-clinic-web/src/zones/public/pages/ForgotPasswordPage.tsx: mã 6 số qua
-// Zalo/Gmail, đặt mật khẩu mới rồi đăng nhập luôn.
+// Gmail, đặt mật khẩu mới rồi đăng nhập luôn.
 import { passwordPolicyError } from '@/utils/password-policy';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
@@ -87,8 +87,8 @@ export default function ForgotPasswordScreen() {
           <>
             <Text style={styles.title}>Quên mật khẩu</Text>
             <Text style={styles.muted}>
-              Nhập số điện thoại đã đăng ký, chúng tôi sẽ gửi mã xác nhận qua Zalo (và Gmail nếu bạn
-              có lưu email).
+              Nhập số điện thoại đã đăng ký, chúng tôi sẽ gửi mã xác nhận tới Gmail đã lưu trong tài
+              khoản. Nếu tài khoản chưa có email, vui lòng liên hệ chi nhánh để được hỗ trợ.
             </Text>
             <Field
               label="Số điện thoại"
