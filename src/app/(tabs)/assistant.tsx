@@ -58,7 +58,7 @@ const QUICK_ACTIONS = [
 
 const TRIAGE_COLORS = TRIAGE_COLOR_HEX;
 
-const CHANNEL_LABEL: Record<string, string> = { EMAIL: 'Gmail', SMS: 'SMS', PUSH: 'Thông báo app' };
+const CHANNEL_LABEL: Record<string, string> = { EMAIL: 'Gmail', PUSH: 'Thông báo app' };
 
 let seq = 0;
 const nextId = () => `m${++seq}`;

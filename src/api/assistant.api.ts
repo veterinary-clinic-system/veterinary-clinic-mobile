@@ -18,7 +18,7 @@ export interface AiChatBooking {
 }
 
 export interface AiChatDelivery {
-  channel: 'EMAIL' | 'SMS' | 'PUSH';
+  channel: 'EMAIL' | 'PUSH';
   recipient: string;
   status: 'PENDING' | 'SENT' | 'FAILED';
   error: string | null;
